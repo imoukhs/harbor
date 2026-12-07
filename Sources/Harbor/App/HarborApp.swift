@@ -1,0 +1,222 @@
+import AppKit
+import Carbon.HIToolbox
+import Combine
+import SwiftUI
+
+@main
+enum HarborMain {
+    @MainActor static var delegate: AppDelegate?
+
+    @MainActor static func main() {
+        let app = NSApplication.shared
+        let d = AppDelegate()
+        delegate = d
+        app.delegate = d
+        app.setActivationPolicy(.accessory)
+        app.run()
+    }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let settings = AppSettings.shared
+    private let player = NowPlaying()
+    private let battery = BatteryMonitor()
+    private let timer = NotchTimer()
+    private let clipboard = ClipboardHistory()
+    private let shelf = Shelf()
+
+    private var notch: NotchController!
+    private let dock = DockPreviewController()
+    private let switcher = SwitcherController()
+    private let launcher = LauncherController()
+    private var hotCorner: HotCornerWatcher?
+    private var lockWidgets: LockScreenWidgetsController?
+    private let cleaner = CleanerController()
+    private var hotKey: GlobalHotKey?
+    private var statusItem: NSStatusItem?
+    private var settingsWindow: NSWindow?
+    private var bag = Set<AnyCancellable>()
+
+    func applicationDidFinishLaunching(_ note: Notification) {
+        notch = NotchController(player: player, battery: battery, timer: timer, clipboard: clipboard, shelf: shelf,
+                                openLauncher: { [weak self] in self?.launcher.show() },
+                                openSettings: { [weak self] in self?.showSettings() })
+        lockWidgets = LockScreenWidgetsController(player: player, battery: battery, timer: timer)
+        player.start()
+        battery.start()
+        clipboard.start()
+        cleaner.openUI = { [weak self] in self?.showMain(pane: .cleaner) }
+        cleaner.start()
+        Updater.shared.startAutomaticChecks()
+
+        settings.$notchEnabled.sink { [weak self] on in self?.notch.setEnabled(on) }.store(in: &bag)
+        settings.$dockPreviewsEnabled.sink { [weak self] on in self?.dock.setEnabled(on) }.store(in: &bag)
+        settings.$switcherEnabled.sink { [weak self] on in self?.switcher.setEnabled(on) }.store(in: &bag)
+
+        hotCorner = HotCornerWatcher { [weak self] in self?.launcher.toggle() }
+        switcher.onLauncherShortcut = { [weak self] in self?.launcher.toggle() }
+        settings.$launcherHotKey.sink { [weak self] on in
+            guard let self else { return }
+            self.hotKey = on ? GlobalHotKey(id: 1, keyCode: kVK_ANSI_L, modifiers: optionKey | cmdKey) { [weak self] in
+                self?.launcher.toggle()
+            } : nil
+        }.store(in: &bag)
+        setupStatusItem()
+        settings.$showMenuBarIcon.sink { [weak self] on in self?.statusItem?.isVisible = on }.store(in: &bag)
+
+        // Scriptable commands: post "local.harbor.command" with object launcher | notch | settings.
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("local.harbor.command"), object: nil, queue: .main
+        ) { note in
+            let command = note.object as? String
+            MainActor.assumeIsolated { [weak self] in
+                switch command {
+                case "launcher": self?.launcher.toggle()
+                case "notch": self?.notch.open()
+                case "notch-close": self?.notch.close()
+                case "settings": self?.showSettings()
+                case "switcher": self?.switcher.present()
+                case "dump-media": self?.player.dumpBrowsers()
+                case "lock-preview": self?.lockWidgets?.preview()
+                case "cleaner": self?.showMain(pane: .cleaner)
+                case "home": self?.showMain(pane: .home)
+                case let c? where c.hasPrefix("notch:"):
+                    self?.notch.open(tab: NotchTab(rawValue: String(c.dropFirst(6))))
+                case let c? where c.hasPrefix("settings:"):
+                    self?.showMain(pane: SettingsPane(rawValue: String(c.dropFirst(9))) ?? .general)
+                default: break
+                }
+            }
+        }
+
+        if !UserDefaults.standard.bool(forKey: "didOnboard") {
+            UserDefaults.standard.set(true, forKey: "didOnboard")
+            showMain(pane: .home)
+        }
+    }
+
+    private func setupStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = NSImage(systemSymbolName: "sailboat.fill", accessibilityDescription: "Harbor")
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Open Harbor", action: #selector(openHome), keyEquivalent: "")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Open Launcher", action: #selector(openLauncher), keyEquivalent: "l")
+            .keyEquivalentModifierMask = [.option, .command]
+        let hint = menu.addItem(withTitle: "Window switcher: \(settings.switcherShortcut == .commandTab ? "⌘" : "⌥") Tab", action: nil, keyEquivalent: "")
+        hint.isEnabled = false
+        menu.addItem(withTitle: "Clean My Mac…", action: #selector(openCleaner), keyEquivalent: "")
+        menu.addItem(withTitle: "Check for Updates…", action: #selector(checkUpdates), keyEquivalent: "")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        menu.addItem(withTitle: "Quit Harbor", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        for i in menu.items where i.action != #selector(NSApplication.terminate(_:)) { i.target = self }
+        item.menu = menu
+        statusItem = item
+    }
+
+    @objc private func openLauncher() { launcher.show() }
+    @objc private func openSettings() { showSettings() }
+    @objc private func openCleaner() { showMain(pane: .cleaner) }
+    @objc private func openHome() { showMain(pane: .home) }
+    @objc private func checkUpdates() {
+        showMain(pane: .about)
+        Task { await Updater.shared.check() }
+    }
+
+    func showSettings() { showMain(pane: .general) }
+
+    /// Opens Harbor's main window. While it is open Harbor gets a Dock icon and a menu bar.
+    func showMain(pane: SettingsPane? = nil) {
+        if settingsWindow == nil {
+            var actions = HarborActions()
+            actions.resetLauncher = { [weak self] in self?.launcher.model.resetToAlphabetical() }
+            actions.previewLockWidgets = { [weak self] in self?.lockWidgets?.preview() }
+            actions.openLauncher = { [weak self] in self?.launcher.show() }
+            actions.openNotch = { [weak self] in self?.notch.open() }
+            actions.enableCleanerReminders = { [weak self] in self?.cleaner.requestNotifications() }
+            let root = SettingsView(player: player, battery: battery, cleaner: cleaner.model, actions: actions)
+            let w = NSWindow(contentViewController: NSHostingController(rootView: root))
+            w.title = "Harbor"
+            w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+            w.titlebarAppearsTransparent = true
+            w.toolbarStyle = .unified
+            w.isReleasedWhenClosed = false
+            w.setContentSize(NSSize(width: 1040, height: 700))
+            w.setFrameAutosaveName("HarborMain")
+            w.delegate = self
+            if w.frame.origin == .zero { w.center() }
+            settingsWindow = w
+        }
+        NSApp.setActivationPolicy(.regular)
+        installMainMenu()
+        NSApp.activate(ignoringOtherApps: true)
+        settingsWindow?.makeKeyAndOrderFront(nil)
+        if let pane {
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: .harborSettingsPane, object: pane.rawValue)
+            }
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showMain()
+        return false
+    }
+
+    private var menuInstalled = false
+    private func installMainMenu() {
+        guard !menuInstalled else { return }
+        menuInstalled = true
+        let main = NSMenu()
+        let appItem = NSMenuItem()
+        let app = NSMenu(title: "Harbor")
+        app.addItem(withTitle: "About Harbor", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.addItem(withTitle: "Check for Updates…", action: #selector(checkUpdates), keyEquivalent: "").target = self
+        app.addItem(.separator())
+        app.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",").target = self
+        app.addItem(.separator())
+        app.addItem(withTitle: "Hide Harbor", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(withTitle: "Quit Harbor", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = app
+        main.addItem(appItem)
+
+        let goItem = NSMenuItem()
+        let go = NSMenu(title: "Go")
+        for (i, p) in SettingsPane.allCases.enumerated() {
+            let item = go.addItem(withTitle: p.title, action: #selector(goToPane(_:)), keyEquivalent: i < 9 ? "\(i + 1)" : "")
+            item.representedObject = p.rawValue
+            item.target = self
+        }
+        go.addItem(.separator())
+        go.addItem(withTitle: "Open Launcher", action: #selector(openLauncher), keyEquivalent: "l").target = self
+        goItem.submenu = go
+        main.addItem(goItem)
+
+        let windowItem = NSMenuItem()
+        let window = NSMenu(title: "Window")
+        window.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        window.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowItem.submenu = window
+        main.addItem(windowItem)
+        NSApp.mainMenu = main
+        NSApp.windowsMenu = window
+    }
+
+    @objc private func goToPane(_ sender: NSMenuItem) {
+        if let raw = sender.representedObject as? String { showMain(pane: SettingsPane(rawValue: raw)) }
+    }
+}
+
+extension AppDelegate: NSWindowDelegate {
+    /// Back to a menu-bar-only app once the main window closes.
+    func windowWillClose(_ notification: Notification) {
+        guard (notification.object as? NSWindow) === settingsWindow else { return }
+        DispatchQueue.main.async { NSApp.setActivationPolicy(.accessory) }
+    }
+}
+
+extension Notification.Name {
+    static let harborSettingsPane = Notification.Name("harborSettingsPane")
+}

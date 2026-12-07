@@ -1,0 +1,16 @@
+#!/bin/bash
+# Builds Harbor.app into ./build
+set -euo pipefail
+cd "$(dirname "$0")"
+swift build -c release
+BIN="$(swift build -c release --show-bin-path)/Harbor"
+APP=build/Harbor.app
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BIN" "$APP/Contents/MacOS/Harbor"
+cp Resources/Info.plist "$APP/Contents/Info.plist"
+[ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+# A stable signing identity keeps macOS permissions across rebuilds; fall back to ad-hoc.
+IDENTITY=$(security find-identity -v -p codesigning 2>/dev/null | grep -m1 -o '"Apple Development[^"]*"' | tr -d '"' || true)
+codesign --force --deep --sign "${IDENTITY:--}" "$APP" >/dev/null
+echo "Built $APP (signed: ${IDENTITY:-ad-hoc})"
