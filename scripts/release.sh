@@ -16,7 +16,7 @@ BUILD=$(( $(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$PLIST") + 1 ))
 /usr/libexec/PlistBuddy -c "Set CFBundleShortVersionString $VERSION" "$PLIST"
 /usr/libexec/PlistBuddy -c "Set CFBundleVersion $BUILD" "$PLIST"
 
-./build.sh
+HARBOR_ADHOC=1 ./build.sh
 rm -f build/Harbor.zip
 /usr/bin/ditto -c -k --keepParent build/Harbor.app build/Harbor.zip
 ./scripts/make-dmg.sh

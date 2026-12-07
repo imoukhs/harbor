@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 
 APP=build/Harbor.app
 DMG=build/Harbor.dmg
-[ -d "$APP" ] || ./build.sh
+[ -d "$APP" ] || HARBOR_ADHOC=1 ./build.sh
 
 STAGE="$(mktemp -d)"
 RW="$(mktemp -u).dmg"
