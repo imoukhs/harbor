@@ -18,4 +18,5 @@ else
   IDENTITY=$(security find-identity -v -p codesigning 2>/dev/null | grep -m1 -o '"Apple Development[^"]*"' | tr -d '"' || true)
 fi
 codesign --force --deep --sign "${IDENTITY:--}" "$APP" >/dev/null
-echo "Built $APP (signed: ${IDENTITY:+your development certificate}${IDENTITY:-ad-hoc})"
+if [ -n "$IDENTITY" ]; then SIGNED="development certificate"; else SIGNED="ad-hoc"; fi
+echo "Built $APP (signed: $SIGNED)"

@@ -17,7 +17,7 @@ struct TrackSnapshot: Sendable {
 /// A media tab found in a browser.
 struct BrowserMedia: Sendable {
     let bundleID: String
-    let url: String
+    var url: String
     let title: String
     var windowID: CGWindowID? = nil
     var imageURL: String? = nil
@@ -43,6 +43,10 @@ final class NowPlaying: ObservableObject {
     private var position: Double = 0
     private var stamp = Date()
     private var artKey = ""
+    /// When each browser window first showed its current page (newest video wins).
+    private var tabSeen: [String: Date] = [:]
+    /// Full video titles and channels looked up from YouTube, by page address.
+    private var fullTitles: [String: (title: String, channel: String)] = [:]
     private var snapshotWindow: CGWindowID?
     private var pageImage: URL?
     private var usingSnapshot = false
@@ -90,19 +94,31 @@ final class NowPlaying: ObservableObject {
                 .sorted { a, _ in a == front }
             : []
         guard spotify || music || !browsers.isEmpty else { apply(nil); return }
-        // Accessibility first (main thread): the page address of each browser window.
-        var axFound: BrowserMedia?
+        // Accessibility first (main thread): every browser window showing a video or music site.
+        // With several open, the window you're looking at wins, then whichever video started last;
+        // an old tab left open in another window no longer sticks.
+        var candidates: [(media: BrowserMedia, focused: Bool, seen: Date)] = []
+        var live = Set<String>()
         for b in browsers {
             guard let app = running.first(where: { $0.bundleIdentifier == b }) else { continue }
-            let tabs = Browsers.axTabs(pid: app.processIdentifier)
-            if let t = tabs.first(where: { MediaPlatform.site(for: $0.url) != nil }) {
-                axFound = BrowserMedia(bundleID: b, url: t.url, title: t.title, windowID: t.windowID, imageURL: t.imageURL); break
-            }
-            if let t = tabs.first(where: { $0.url.isEmpty && Browsers.platform(forTitle: $0.title) != nil }),
-               let p = Browsers.platform(forTitle: t.title) {
-                axFound = BrowserMedia(bundleID: b, url: Self.siteURL(p), title: t.title, windowID: t.windowID); break
+            for t in Browsers.axTabs(pid: app.processIdentifier) {
+                var media: BrowserMedia?
+                if MediaPlatform.site(for: t.url) != nil {
+                    media = BrowserMedia(bundleID: b, url: t.url, title: t.title, windowID: t.windowID, imageURL: t.imageURL)
+                } else if let p = Browsers.platform(forTitle: t.title) {
+                    media = BrowserMedia(bundleID: b, url: t.url.isEmpty ? Self.siteURL(p) : t.url, title: t.title, windowID: t.windowID)
+                }
+                guard var m = media else { continue }
+                if MediaPlatform.site(for: m.url) == nil, let p = Browsers.platform(forTitle: t.title) { m.url = Self.siteURL(p) }
+                let key = "\(b)|\(t.windowID.map(String.init) ?? "")|\(t.title)"
+                live.insert(key)
+                let seen = tabSeen[key] ?? Date()
+                tabSeen[key] = seen
+                candidates.append((m, b == front && t.active, seen))
             }
         }
+        tabSeen = tabSeen.filter { live.contains($0.key) }
+        let axFound = (candidates.first(where: \.focused) ?? candidates.max(by: { $0.seen < $1.seen }))?.media
         queue.async { [weak self] in
             var found: [TrackSnapshot] = []
             if spotify, let t = Self.read("Spotify") { found.append(t) }
@@ -172,11 +188,13 @@ final class NowPlaying: ObservableObject {
         }
         title = name.isEmpty ? site.name : name
         artist = site.name
+        if let full = fullTitles[m.url] { title = full.title; artist = full.channel }
         duration = 0
         position = 0
         let key = "browser" + m.url
         if key != artKey {
             artKey = key
+            loadFullTitle(m.url)
             usingSnapshot = false
             artwork = nil
             snapshotWindow = m.windowID
@@ -187,6 +205,24 @@ final class NowPlaying: ObservableObject {
             snapshot(id, key: key)
         }
         lyrics.clear()
+    }
+
+    /// Browsers shorten window titles; YouTube's oEmbed endpoint gives the full title and channel.
+    private func loadFullTitle(_ page: String) {
+        guard fullTitles[page] == nil, let url = URL(string: page), Self.youTubeID(url) != nil,
+              var c = URLComponents(string: "https://www.youtube.com/oembed") else { return }
+        c.queryItems = [URLQueryItem(name: "url", value: page), URLQueryItem(name: "format", value: "json")]
+        guard let api = c.url else { return }
+        Task {
+            guard let data = try? await URLSession.shared.data(from: api).0,
+                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let t = json["title"] as? String, !t.isEmpty else { return }
+            self.fullTitles[page] = (t, json["author_name"] as? String ?? "YouTube")
+            if self.artKey == "browser" + page {
+                self.title = t
+                self.artist = self.fullTitles[page]!.channel
+            }
+        }
     }
 
     nonisolated private static func siteURL(_ p: MediaPlatform) -> String {
