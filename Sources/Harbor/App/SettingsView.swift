@@ -218,6 +218,7 @@ struct SettingsView: View {
             Toggle("File shelf", isOn: $settings.notchShowShelf)
             Toggle("Clipboard history", isOn: $settings.notchShowClipboard)
             Toggle("Timer", isOn: $settings.notchShowTimer)
+            Toggle("System stats (CPU, memory, network)", isOn: $settings.notchShowStats)
         }
         .disabled(!settings.notchEnabled)
     }

@@ -89,6 +89,7 @@ struct NotchRootView: View {
             case .shelf: settings.notchShowShelf
             case .clipboard: settings.notchShowClipboard
             case .timer: settings.notchShowTimer
+            case .stats: settings.notchShowStats
             }
         }
     }
@@ -120,6 +121,7 @@ struct NotchRootView: View {
                 case .shelf: ShelfTab(shelf: shelf, targeted: model.dropTargeted)
                 case .clipboard: ClipboardTab(clipboard: clipboard)
                 case .timer: TimerTab(timer: timer)
+                case .stats: StatsTab()
                 }
             }
             .padding(.horizontal, 22)

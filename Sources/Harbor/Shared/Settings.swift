@@ -62,6 +62,7 @@ final class AppSettings: ObservableObject {
     @Published var notchShowShelf: Bool { didSet { save(notchShowShelf, "notchShowShelf") } }
     @Published var notchShowClipboard: Bool { didSet { save(notchShowClipboard, "notchShowClipboard") } }
     @Published var notchShowTimer: Bool { didSet { save(notchShowTimer, "notchShowTimer") } }
+    @Published var notchShowStats: Bool { didSet { save(notchShowStats, "notchShowStats") } }
     @Published var lyricsEnabled: Bool { didSet { save(lyricsEnabled, "lyricsEnabled") } }
     @Published var lyricsInClosedNotch: Bool { didSet { save(lyricsInClosedNotch, "lyricsInClosedNotch") } }
     @Published var browserMedia: Bool { didSet { save(browserMedia, "browserMedia") } }
@@ -118,6 +119,7 @@ final class AppSettings: ObservableObject {
         notchShowShelf = Self.get("notchShowShelf", true)
         notchShowClipboard = Self.get("notchShowClipboard", true)
         notchShowTimer = Self.get("notchShowTimer", true)
+        notchShowStats = Self.get("notchShowStats", true)
         lyricsEnabled = Self.get("lyricsEnabled", true)
         lyricsInClosedNotch = Self.get("lyricsInClosedNotch", true)
         browserMedia = Self.get("browserMedia", true)
