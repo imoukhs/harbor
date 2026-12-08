@@ -1,14 +1,14 @@
 import SwiftUI
 
 enum SettingsPane: String, CaseIterable, Identifiable {
-    case home, cleaner, uninstall, notch, dock, switcher, launcher, general, excluded, permissions, about
+    case home, cleaner, largeFiles, uninstall, notch, dock, switcher, launcher, general, excluded, permissions, about
     var id: String { rawValue }
 
     enum Group: String, CaseIterable { case harbor = "Harbor", features = "Features", settings = "Settings" }
 
     var group: Group {
         switch self {
-        case .home, .cleaner, .uninstall: .harbor
+        case .home, .cleaner, .largeFiles, .uninstall: .harbor
         case .notch, .dock, .switcher, .launcher: .features
         default: .settings
         }
@@ -19,6 +19,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .home: "Home"
         case .cleaner: "Cleaner"
         case .uninstall: "Uninstall Apps"
+        case .largeFiles: "Large Files"
         case .general: "General"
         case .notch: "Notch Island"
         case .dock: "Dock Previews"
@@ -35,6 +36,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .home: "house.fill"
         case .cleaner: "sparkles"
         case .uninstall: "trash.fill"
+        case .largeFiles: "doc.text.magnifyingglass"
         case .general: "gearshape.fill"
         case .notch: "capsule.fill"
         case .dock: "dock.rectangle"
@@ -51,6 +53,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .home: .blue
         case .cleaner: .teal
         case .uninstall: .pink
+        case .largeFiles: .purple
         case .general: .gray
         case .notch: .black
         case .dock: .blue
@@ -118,6 +121,8 @@ struct SettingsView: View {
             HomeView(player: player, battery: battery, cleaner: cleaner, actions: actions, go: { pane = $0 })
         case .uninstall:
             UninstallerView()
+        case .largeFiles:
+            FileFinderView()
         case .cleaner:
             CleanerView(model: cleaner, embedded: true, enableReminders: actions.enableCleanerReminders)
                 .task { if cleaner.phase == .idle { await cleaner.scan() } }
