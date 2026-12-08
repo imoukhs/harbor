@@ -26,11 +26,12 @@ enum LauncherEntry: Codable, Equatable, Identifiable {
 }
 
 enum LauncherFilter: Hashable {
-    case all, running, category(String)
+    case all, running, clipboard, category(String)
     var label: String {
         switch self {
         case .all: "All"
         case .running: "Running"
+        case .clipboard: "Clipboard"
         case .category(let c): c
         }
     }
@@ -110,6 +111,8 @@ final class LauncherModel: ObservableObject {
     @Published var openFolder: UUID?
     @Published var presented = false
     @Published var focusToken = 0
+    /// Highlighted row in the Clipboard tab.
+    @Published var clipSelection = 0
     var draggingID: String?
     private(set) var apps: [String: AppInfo] = [:]
     private let key = "launcher.layout"
@@ -162,7 +165,8 @@ final class LauncherModel: ObservableObject {
         let sizes = categorySizes
         for a in apps.values { counts[group(a, sizes), default: 0] += 1 }
         let cats = counts.keys.filter { $0 != "Other" }.sorted { (counts[$0]!, $1) > (counts[$1]!, $0) }
-        return [.all, .running] + cats.map { .category($0) } + (counts["Other"] != nil ? [.category("Other")] : [])
+        let clip: [LauncherFilter] = AppSettings.shared.clipboardEnabled ? [.clipboard] : []
+        return [.all, .running] + clip + cats.map { .category($0) } + (counts["Other"] != nil ? [.category("Other")] : [])
     }
 
     /// Small categories (under 3 apps) fold into "Other" so the chip row stays short.
@@ -182,7 +186,7 @@ final class LauncherModel: ObservableObject {
 
     var searchResults: [AppInfo] {
         let q = query.trimmingCharacters(in: .whitespaces)
-        guard isFiltering else { return [] }
+        guard isFiltering, filter != .clipboard else { return [] }
         let running = filter == .running ? runningPaths : []
         let sizes = categorySizes
         let all = apps.values.filter { a in
@@ -191,6 +195,7 @@ final class LauncherModel: ObservableObject {
             case .all: passes = true
             case .running: passes = running.contains(URL(fileURLWithPath: a.path).resolvingSymlinksInPath().path)
             case .category(let c): passes = group(a, sizes) == c
+            case .clipboard: passes = false
             }
             return passes && (q.isEmpty || a.name.localizedCaseInsensitiveContains(q))
         }

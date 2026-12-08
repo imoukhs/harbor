@@ -62,7 +62,6 @@ final class AppSettings: ObservableObject {
     @Published var notchShowShelf: Bool { didSet { save(notchShowShelf, "notchShowShelf") } }
     @Published var notchShowClipboard: Bool { didSet { save(notchShowClipboard, "notchShowClipboard") } }
     @Published var notchShowTimer: Bool { didSet { save(notchShowTimer, "notchShowTimer") } }
-    @Published var clipboardLimit: Int { didSet { save(clipboardLimit, "clipboardLimit") } }
     @Published var lyricsEnabled: Bool { didSet { save(lyricsEnabled, "lyricsEnabled") } }
     @Published var lyricsInClosedNotch: Bool { didSet { save(lyricsInClosedNotch, "lyricsInClosedNotch") } }
     @Published var browserMedia: Bool { didSet { save(browserMedia, "browserMedia") } }
@@ -95,6 +94,12 @@ final class AppSettings: ObservableObject {
     @Published var rows: Int { didSet { save(rows, "rows") } }
     @Published var iconSize: Double { didSet { save(iconSize, "iconSize") } }
 
+    // Clipboard history
+    @Published var clipboardEnabled: Bool { didSet { save(clipboardEnabled, "clipboardEnabled") } }
+    @Published var clipboardHotKey: Bool { didSet { save(clipboardHotKey, "clipboardHotKey") } }
+    @Published var clipboardPaste: Bool { didSet { save(clipboardPaste, "clipboardPaste") } }
+    @Published var clipboardLimit: Int { didSet { save(clipboardLimit, "clipboardKeep") } }
+
     private func save(_ value: Any, _ key: String) { Self.d.set(value, forKey: key) }
     private static func get<T>(_ key: String, _ fallback: T) -> T { d.object(forKey: key) as? T ?? fallback }
 
@@ -113,7 +118,6 @@ final class AppSettings: ObservableObject {
         notchShowShelf = Self.get("notchShowShelf", true)
         notchShowClipboard = Self.get("notchShowClipboard", true)
         notchShowTimer = Self.get("notchShowTimer", true)
-        clipboardLimit = Self.get("clipboardLimit", 30)
         lyricsEnabled = Self.get("lyricsEnabled", true)
         lyricsInClosedNotch = Self.get("lyricsInClosedNotch", true)
         browserMedia = Self.get("browserMedia", true)
@@ -142,6 +146,10 @@ final class AppSettings: ObservableObject {
         columns = Self.get("columns", 7)
         rows = Self.get("rows", 5)
         iconSize = Self.get("iconSize", 76.0)
+        clipboardEnabled = Self.get("clipboardEnabled", true)
+        clipboardHotKey = Self.get("clipboardHotKey", true)
+        clipboardPaste = Self.get("clipboardPaste", true)
+        clipboardLimit = Self.get("clipboardKeep", 200)
     }
 
     /// Clears every stored preference (used by "Reset all settings").

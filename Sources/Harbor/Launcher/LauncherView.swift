@@ -7,6 +7,7 @@ struct LauncherView: View {
     @ObservedObject var settings = AppSettings.shared
     var onLaunch: (String) -> Void
     var onDismiss: () -> Void
+    var onPickClip: (ClipItem) -> Void = { _ in }
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -28,7 +29,9 @@ struct LauncherView: View {
                     .padding(.top, max(40, geo.size.height * 0.05))
                     .padding(.bottom, 30)
 
-                    if !model.isFiltering {
+                    if model.filter == .clipboard {
+                        ClipboardList(model: model, onPick: onPickClip)
+                    } else if !model.isFiltering {
                         pagedGrid(width: geo.size.width, cellWidth: cellWidth, iconSize: iconSize)
                         pageDots.padding(.vertical, 28)
                     } else {
@@ -56,7 +59,7 @@ struct LauncherView: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.7))
-            TextField("Search apps", text: $model.query)
+            TextField(model.filter == .clipboard ? "Search clipboard" : "Search apps", text: $model.query)
                 .textFieldStyle(.plain)
                 .font(.system(size: 16))
                 .focused($searchFocused)

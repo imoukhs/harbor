@@ -23,7 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let player = NowPlaying()
     private let battery = BatteryMonitor()
     private let timer = NotchTimer()
-    private let clipboard = ClipboardHistory()
+    private let clipboard = ClipboardHistory.shared
     private let shelf = Shelf()
 
     private var notch: NotchController!
@@ -34,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var lockWidgets: LockScreenWidgetsController?
     private let cleaner = CleanerController()
     private var hotKey: GlobalHotKey?
+    private var clipHotKey: GlobalHotKey?
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
     private var bag = Set<AnyCancellable>()
@@ -45,7 +46,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         lockWidgets = LockScreenWidgetsController(player: player, battery: battery, timer: timer)
         player.start()
         battery.start()
-        clipboard.start()
         cleaner.openUI = { [weak self] in self?.showMain(pane: .cleaner) }
         cleaner.start()
         Updater.shared.startAutomaticChecks()
@@ -62,6 +62,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.launcher.toggle()
             } : nil
         }.store(in: &bag)
+        settings.$clipboardEnabled.sink { on in ClipboardHistory.shared.setEnabled(on) }.store(in: &bag)
+        settings.$clipboardHotKey.combineLatest(settings.$clipboardEnabled).sink { [weak self] key, on in
+            guard let self else { return }
+            self.clipHotKey = key && on ? GlobalHotKey(id: 2, keyCode: kVK_ANSI_V, modifiers: optionKey | cmdKey) { [weak self] in
+                self?.launcher.toggleClipboard()
+            } : nil
+        }.store(in: &bag)
         setupStatusItem()
         settings.$showMenuBarIcon.sink { [weak self] on in self?.statusItem?.isVisible = on }.store(in: &bag)
 
@@ -73,6 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { [weak self] in
                 switch command {
                 case "launcher": self?.launcher.toggle()
+                case "clipboard": self?.launcher.toggleClipboard()
                 case "notch": self?.notch.open()
                 case "notch-close": self?.notch.close()
                 case "settings": self?.showSettings()
@@ -103,6 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: "Open Harbor", action: #selector(openHome), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Open Launcher", action: #selector(openLauncher), keyEquivalent: "l")
+        menu.addItem(withTitle: "Clipboard History", action: #selector(openClipboard), keyEquivalent: "v")
             .keyEquivalentModifierMask = [.option, .command]
         let hint = menu.addItem(withTitle: "Window switcher: \(settings.switcherShortcut == .commandTab ? "⌘" : "⌥") Tab", action: nil, keyEquivalent: "")
         hint.isEnabled = false
@@ -117,6 +126,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openLauncher() { launcher.show() }
+    @objc private func openClipboard() { launcher.toggleClipboard() }
     @objc private func openSettings() { showSettings() }
     @objc private func openCleaner() { showMain(pane: .cleaner) }
     @objc private func openHome() { showMain(pane: .home) }

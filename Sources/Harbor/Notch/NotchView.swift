@@ -512,7 +512,7 @@ private struct ShelfItem: View {
 
 struct ClipboardTab: View {
     @ObservedObject var clipboard: ClipboardHistory
-    @State private var copied: String?
+    @State private var copied: UUID?
 
     var body: some View {
         if clipboard.items.isEmpty {
@@ -525,16 +525,20 @@ struct ClipboardTab: View {
         } else {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                    ForEach(clipboard.items, id: \.self) { s in
+                    ForEach(clipboard.search("").prefix(40)) { item in
                         Button {
-                            clipboard.copy(s)
-                            copied = s
+                            clipboard.copy(item)
+                            copied = item.id
                         } label: {
                             HStack {
-                                Text(s.replacingOccurrences(of: "\n", with: " "))
+                                if item.kind == .image || item.kind == .files {
+                                    Image(systemName: item.symbol).font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                                }
+                                Text(item.preview.replacingOccurrences(of: "\n", with: " "))
                                     .font(.system(size: 11.5)).lineLimit(2)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                if copied == s { Image(systemName: "checkmark").foregroundStyle(.green) }
+                                if item.pinned { Image(systemName: "pin.fill").font(.system(size: 9)).foregroundStyle(.orange) }
+                                if copied == item.id { Image(systemName: "checkmark").foregroundStyle(.green) }
                             }
                             .padding(.horizontal, 10).padding(.vertical, 7)
                             .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.08)))

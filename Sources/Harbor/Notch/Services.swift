@@ -448,40 +448,6 @@ final class BatteryMonitor: ObservableObject {
     }
 }
 
-// MARK: - Clipboard history
-
-@MainActor
-final class ClipboardHistory: ObservableObject {
-    @Published var items: [String] = []
-    private var lastCount = NSPasteboard.general.changeCount
-    private var timer: Timer?
-
-    func start() {
-        timer = Timer.scheduledTimer(withTimeInterval: 0.75, repeats: true) { _ in
-            MainActor.assumeIsolated { [weak self] in self?.check() }
-        }
-    }
-
-    private func check() {
-        let pb = NSPasteboard.general
-        guard pb.changeCount != lastCount else { return }
-        lastCount = pb.changeCount
-        guard let s = pb.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty else { return }
-        items.removeAll { $0 == s }
-        items.insert(s, at: 0)
-        let limit = AppSettings.shared.clipboardLimit
-        if items.count > limit { items.removeLast(items.count - limit) }
-    }
-
-    func copy(_ s: String) {
-        let pb = NSPasteboard.general
-        pb.clearContents()
-        pb.setString(s, forType: .string)
-    }
-
-    func clear() { items.removeAll() }
-}
-
 // MARK: - File shelf
 
 @MainActor

@@ -208,7 +208,6 @@ struct SettingsView: View {
             Toggle("File shelf", isOn: $settings.notchShowShelf)
             Toggle("Clipboard history", isOn: $settings.notchShowClipboard)
             Toggle("Timer", isOn: $settings.notchShowTimer)
-            Stepper("Keep \(settings.clipboardLimit) clipboard items", value: $settings.clipboardLimit, in: 10...100, step: 5)
         }
         .disabled(!settings.notchEnabled)
     }
@@ -267,6 +266,22 @@ struct SettingsView: View {
         Section("Layout") {
             Button("Reset layout to A–Z", role: .destructive, action: resetLauncher)
             Note("Removes folders and custom order. Apps are sorted alphabetically again.")
+        }
+        Section("Clipboard history") {
+            Toggle("Keep clipboard history", isOn: $settings.clipboardEnabled)
+            Toggle("Shortcut ⌥⌘V", isOn: $settings.clipboardHotKey)
+                .disabled(!settings.clipboardEnabled)
+            Toggle("Paste when you pick an item", isOn: $settings.clipboardPaste)
+                .disabled(!settings.clipboardEnabled)
+            Picker("Keep", selection: $settings.clipboardLimit) {
+                Text("50 items").tag(50)
+                Text("200 items").tag(200)
+                Text("500 items").tag(500)
+                Text("1,000 items").tag(1000)
+            }
+            .disabled(!settings.clipboardEnabled)
+            Button("Clear History", role: .destructive) { ClipboardHistory.shared.clear() }
+            Note("Stays on this Mac. Copies from password managers, and anything they mark as private, are never kept. Pinned items are kept until you unpin them.")
         }
     }
 

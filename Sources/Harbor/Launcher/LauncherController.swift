@@ -38,7 +38,8 @@ final class LauncherController {
         container.addSubview(blur)
 
         let root = LauncherView(model: model, onLaunch: { [weak self] p in self?.launch(p) },
-                                onDismiss: { [weak self] in self?.hide() })
+                                onDismiss: { [weak self] in self?.hide() },
+                                onPickClip: { [weak self] item in self?.pick(item) })
         let host = NSHostingView(rootView: root)
         host.autoresizingMask = [.width, .height]
         container.addSubview(host)
@@ -46,12 +47,22 @@ final class LauncherController {
         return w
     }
 
-    func show() {
+    /// Opens the launcher on the Clipboard tab, or closes it if it's already showing that.
+    func toggleClipboard() {
+        if isVisible {
+            if model.filter == .clipboard { hide() } else { model.filter = .clipboard; model.clipSelection = 0 }
+        } else {
+            show(clipboard: true)
+        }
+    }
+
+    func show(clipboard: Bool = false) {
         guard !isVisible else { return }
         previousApp = NSWorkspace.shared.frontmostApplication
         model.reload()
         model.query = ""
-        model.filter = .all
+        model.filter = clipboard ? .clipboard : .all
+        model.clipSelection = 0
         model.page = 0
         model.openFolder = nil
         model.presented = false
@@ -78,6 +89,14 @@ final class LauncherController {
             MainActor.assumeIsolated { w.orderOut(nil) }
         }
         if !launched { previousApp?.activate() }
+    }
+
+    /// Puts a clipboard item back on the clipboard, then pastes it into the app you came from.
+    private func pick(_ item: ClipItem) {
+        ClipboardHistory.shared.copy(item)
+        hide()
+        guard AppSettings.shared.clipboardPaste, previousApp != nil else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { ClipboardHistory.pasteIntoFrontApp() }
     }
 
     private func launch(_ path: String) {
@@ -114,6 +133,17 @@ final class LauncherController {
 
     private func key(_ e: NSEvent) -> NSEvent? {
         let browsing = !model.isFiltering && model.openFolder == nil
+        if model.filter == .clipboard {
+            let items = ClipboardHistory.shared.search(model.query)
+            switch e.keyCode {
+            case 125: model.clipSelection = min(model.clipSelection + 1, max(0, items.count - 1)); return nil
+            case 126: model.clipSelection = max(model.clipSelection - 1, 0); return nil
+            case 36, 76:
+                if items.indices.contains(model.clipSelection) { pick(items[model.clipSelection]) }
+                return nil
+            default: break
+            }
+        }
         switch e.keyCode {
         case 53: // Esc
             if model.openFolder != nil { withAnimation(.spring(response: 0.3)) { model.openFolder = nil } }
