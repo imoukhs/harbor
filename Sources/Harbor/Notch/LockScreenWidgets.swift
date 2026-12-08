@@ -31,8 +31,11 @@ final class LockScreenWidgetsController {
             }
             return
         }
-        // Let SwiftUI lay out for the current state, then size, place and show.
-        DispatchQueue.main.async { [weak self] in
+        // Fetch weather and Bluetooth batteries first (a second or two), then lay out, size, place and show.
+        Task { @MainActor [weak self] in
+            let s = AppSettings.shared
+            if s.lockWidgetWeather { await WeatherService.shared.refreshIfStale() }
+            if s.lockWidgetDevices { await BluetoothBatteries.shared.refresh() }
             guard let self, self.locked, let screen = NSScreen.main, let host = self.panel.contentView else { return }
             let size = host.fittingSize
             let f = screen.frame
@@ -40,7 +43,7 @@ final class LockScreenWidgetsController {
                                        width: size.width, height: size.height), display: true)
             self.panel.alphaValue = 0
             self.panel.orderFrontRegardless()
-            NSAnimationContext.runAnimationGroup { $0.duration = 0.35; self.panel.animator().alphaValue = 1 }
+            NSAnimationContext.runAnimationGroup({ $0.duration = 0.35; self.panel.animator().alphaValue = 1 }, completionHandler: nil)
         }
     }
 
@@ -64,6 +67,10 @@ struct LockWidgetsView: View {
                 LockNowPlaying(player: player, lyrics: player.lyrics)
             }
             VStack(spacing: 14) {
+                if settings.lockWidgetWeather { LockWeather() }
+                if settings.lockWidgetDevices { LockDevices() }
+            }
+            VStack(spacing: 14) {
                 if settings.lockWidgetBattery && battery.hasBattery { LockBattery(battery: battery) }
                 if timer.isRunning { LockTimer(timer: timer) }
             }
@@ -74,7 +81,7 @@ struct LockWidgetsView: View {
     }
 }
 
-private struct LockCard<Content: View>: View {
+struct LockCard<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         content

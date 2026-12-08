@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocationUsageDescription</key>
+	<string>Harbor uses your approximate location to show the weather on the lock screen.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Harbor uses your approximate location to show the weather on the lock screen.</string>
 	<key>CFBundleDisplayName</key>
 	<string>Harbor</string>
 	<key>CFBundleExecutable</key>

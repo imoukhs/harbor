@@ -71,6 +71,8 @@ final class AppSettings: ObservableObject {
     @Published var lockWidgetsEnabled: Bool { didSet { save(lockWidgetsEnabled, "lockWidgetsEnabled") } }
     @Published var lockWidgetMusic: Bool { didSet { save(lockWidgetMusic, "lockWidgetMusic") } }
     @Published var lockWidgetBattery: Bool { didSet { save(lockWidgetBattery, "lockWidgetBattery") } }
+    @Published var lockWidgetWeather: Bool { didSet { save(lockWidgetWeather, "lockWidgetWeather") } }
+    @Published var lockWidgetDevices: Bool { didSet { save(lockWidgetDevices, "lockWidgetDevices") } }
 
     // Dock previews
     @Published var dockPreviewsEnabled: Bool { didSet { save(dockPreviewsEnabled, "dockPreviewsEnabled") } }
@@ -140,6 +142,8 @@ final class AppSettings: ObservableObject {
         lockWidgetsEnabled = Self.get("lockWidgetsEnabled", true)
         lockWidgetMusic = Self.get("lockWidgetMusic", true)
         lockWidgetBattery = Self.get("lockWidgetBattery", true)
+        lockWidgetWeather = Self.get("lockWidgetWeather", true)
+        lockWidgetDevices = Self.get("lockWidgetDevices", true)
 
         dockPreviewsEnabled = Self.get("dockPreviewsEnabled", true)
         previewWidth = Self.get("previewWidth", 200.0)

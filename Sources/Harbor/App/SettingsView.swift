@@ -243,6 +243,11 @@ struct SettingsView: View {
                 .disabled(!settings.lockWidgetsEnabled)
             Toggle("Battery", isOn: $settings.lockWidgetBattery)
                 .disabled(!settings.lockWidgetsEnabled)
+            Toggle("AirPods and Bluetooth batteries", isOn: $settings.lockWidgetDevices)
+                .disabled(!settings.lockWidgetsEnabled)
+            Toggle("Weather", isOn: $settings.lockWidgetWeather)
+                .disabled(!settings.lockWidgetsEnabled)
+            if settings.lockWidgetsEnabled && settings.lockWidgetWeather { WeatherPlaceRow() }
             Note("A running timer also appears. Widgets are display-only.")
             Button("Preview for 6 seconds") { previewLockWidgets() }
                 .disabled(!settings.lockWidgetsEnabled)
