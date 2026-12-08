@@ -47,6 +47,8 @@ final class NowPlaying: ObservableObject {
     private var tabSeen: [String: Date] = [:]
     /// Full video titles and channels looked up from YouTube, by page address.
     private var fullTitles: [String: (title: String, channel: String)] = [:]
+    /// The page the notch is showing now, so it stays put until you open another video.
+    private var shownURL: String?
     private var snapshotWindow: CGWindowID?
     private var pageImage: URL?
     private var usingSnapshot = false
@@ -118,7 +120,10 @@ final class NowPlaying: ObservableObject {
             }
         }
         tabSeen = tabSeen.filter { live.contains($0.key) }
-        let axFound = (candidates.first(where: \.focused) ?? candidates.max(by: { $0.seen < $1.seen }))?.media
+        let shown = shownURL
+        let axFound = (candidates.first(where: \.focused)
+            ?? candidates.first(where: { $0.media.url == shown })
+            ?? candidates.max(by: { $0.seen < $1.seen }))?.media
         queue.async { [weak self] in
             var found: [TrackSnapshot] = []
             if spotify, let t = Self.read("Spotify") { found.append(t) }
@@ -127,14 +132,23 @@ final class NowPlaying: ObservableObject {
                 Task { @MainActor in self?.apply(playing) }
                 return
             }
+            // No window on screen shows a video: ask the browsers for their tabs. Only the tab
+            // in front counts, or the video already showing if it's still open (picture in
+            // picture, another Space). Old videos in background tabs never take over.
             var tab: BrowserMedia? = axFound
-            for b in browsers where tab == nil {
-                let tabs = Browsers.tabs(bundleID: b)
-                if let t = tabs.first(where: { $0.active && MediaPlatform.site(for: $0.url) != nil })
-                    ?? tabs.first(where: { MediaPlatform.site(for: $0.url) != nil }) {
-                    tab = BrowserMedia(bundleID: b, url: t.url, title: t.title)
-                    break
+            if tab == nil {
+                var kept: BrowserMedia?
+                for b in browsers {
+                    let tabs = Browsers.tabs(bundleID: b)
+                    if let t = tabs.first(where: { $0.active && MediaPlatform.site(for: $0.url) != nil }) {
+                        tab = BrowserMedia(bundleID: b, url: t.url, title: t.title)
+                        break
+                    }
+                    if kept == nil, let shown, let t = tabs.first(where: { $0.url == shown }) {
+                        kept = BrowserMedia(bundleID: b, url: t.url, title: t.title)
+                    }
                 }
+                if tab == nil { tab = kept }
             }
             let paused = found.first
             Task { @MainActor in
@@ -145,6 +159,7 @@ final class NowPlaying: ObservableObject {
 
     private func apply(_ t: TrackSnapshot?) {
         guard let t else {
+            shownURL = nil
             if player != nil {
                 player = nil; isPlaying = false; title = ""; artist = ""; artwork = nil; artKey = ""
                 platform = nil; sourceBundleID = nil; isBrowser = false
@@ -153,7 +168,7 @@ final class NowPlaying: ObservableObject {
             return
         }
         player = t.player
-        isBrowser = false
+        isBrowser = false; shownURL = nil
         platform = t.player == "Spotify" ? .spotify : .appleMusic
         sourceBundleID = t.player == "Spotify" ? "com.spotify.client" : "com.apple.Music"
         isPlaying = t.playing
@@ -172,6 +187,7 @@ final class NowPlaying: ObservableObject {
 
     private func applyBrowser(_ m: BrowserMedia) {
         guard let site = MediaPlatform.site(for: m.url) else { apply(nil); return }
+        shownURL = m.url
         let app = NSRunningApplication.runningApplications(withBundleIdentifier: m.bundleID).first
         player = app?.localizedName ?? "Browser"
         isBrowser = true
