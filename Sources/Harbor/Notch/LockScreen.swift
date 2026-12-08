@@ -28,7 +28,9 @@ enum LockScreenSpace {
               let add = fn("SLSSpaceAddWindowsAndRemoveFromSpaces", AddFn.self) else { return false }
         if space == 0 {
             space = create(conn, 1, 0)
-            _ = level(conn, space, 100)
+            // 400 puts the space above the lock screen's own layer; lower levels end up behind it
+            // and only show while the lock screen fades out.
+            _ = level(conn, space, 400)
             _ = show(conn, [space] as CFArray)
         }
         _ = add(conn, space, [window.windowNumber] as CFArray, 7)
