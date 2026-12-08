@@ -66,11 +66,12 @@ On first launch, allow these in **System Settings → Privacy & Security**. Harb
 ### 🏝 Notch island
 <img src="docs/screenshots/notch.png" width="600" alt="Notch island">
 
-- Hover the notch for now playing, the calendar, battery, a file shelf, clipboard history and a timer.
+- Hover the notch for now playing, the calendar, battery, a file shelf, clipboard history, a timer and **live CPU, memory and network** with the busiest apps.
 - Music and video from **Spotify, Apple Music, YouTube, Netflix, Crunchyroll, Twitch, SoundCloud** and more. Browser tabs in **Arc, Dia, Chrome, Safari, Brave and Edge** are detected, with the platform shown as a badge and artwork when available.
 - **Synced lyrics** for Spotify and Apple Music, in their own tab or as a single line under the closed notch.
 - Hides itself when you watch something in full screen.
-- Lock screen widgets for now playing and battery.
+- **Lock screen widgets** under the clock: now playing with play, pause and skip, weather, battery, and AirPods or Bluetooth battery.
+- A cup button for **Keep Awake**, which stops your Mac from sleeping (like `caffeinate`) for a set time or until you turn it off.
 
 ### 🪟 Dock previews
 Hover an app in the Dock to see live previews of its windows. Click one to jump to it, or close and minimize from the preview. Windows on other desktops are included.
@@ -85,6 +86,7 @@ Hover an app in the Dock to see live previews of its windows. Click one to jump 
 
 - A full-screen app grid on **⌥Tab**, **⌥⌘L** or a hot corner.
 - Search, category filters, folders, drag to rearrange, and swipe between pages.
+- **Clipboard history** on **⌥⌘V**: text, links, images and files you copied. Search, pin, and paste straight back into the app you were in. Copies from password managers are never kept.
 
 ### ✨ Cleaner
 <img src="docs/screenshots/cleaner.png" width="820" alt="Cleaner">
@@ -100,10 +102,14 @@ Hover an app in the Dock to see live previews of its windows. Click one to jump 
 - Caches of apps that are open are skipped. Installers go to the Trash, so you can get them back.
 - Schedule a check **daily, weekly or monthly**. Harbor sends a reminder, or cleans caches and logs automatically if you turn that on. Installers and the Trash are never touched automatically.
 
+### 🗑 Uninstall Apps and Large Files
+- **Uninstall Apps** lists your apps with their size and when you last opened them. Filter by unused, large or running, and sort by size or least used. Harbor finds the settings, caches and data each app left in your Library and moves everything to the Trash.
+- **Large Files** finds files over 50 MB in your home folder and identical copies of the same file, with filters by kind and by how long since you opened them.
+
 ### ⚙️ Settings for everything
 <img src="docs/screenshots/settings-notch.png" width="820" alt="Settings">
 
-Every feature can be switched off or tuned: hover delays, preview sizes, switcher columns, launcher grid, glass style, excluded apps and more.
+Every feature has an on/off switch in General, and switched-off features disappear from the sidebar, Home and menus. Everything can be tuned too: hover delays, preview sizes, switcher columns, launcher grid, glass style, excluded apps and more.
 
 ---
 
