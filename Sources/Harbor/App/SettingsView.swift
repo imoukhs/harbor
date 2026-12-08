@@ -252,7 +252,7 @@ struct SettingsView: View {
                                                                      set: { settings.lockWidgetsTop = $0 / 100 }),
                       range: 20...75, step: 1, unit: "%")
                 .disabled(!settings.lockWidgetsEnabled)
-            Note("A running timer also appears. Widgets are display-only.")
+            Note("A running timer also appears. The player's play, pause and skip buttons work on the lock screen.")
             Button("Preview for 6 seconds") { previewLockWidgets() }
                 .disabled(!settings.lockWidgetsEnabled)
         }

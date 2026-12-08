@@ -9,7 +9,8 @@ final class LockScreenWidgetsController {
 
     init(player: NowPlaying, battery: BatteryMonitor, timer: NotchTimer) {
         panel.contentView = NSHostingView(rootView: LockWidgetsView(player: player, battery: battery, timer: timer))
-        panel.ignoresMouseEvents = true
+        // Takes clicks so the player's buttons work on the lock screen.
+        panel.ignoresMouseEvents = false
         panel.alphaValue = 0
         panel.setFrame(CGRect(x: 0, y: 0, width: 10, height: 10), display: false)
         panel.orderFrontRegardless()
@@ -98,6 +99,25 @@ struct LockCard<Content: View>: View {
     }
 }
 
+private struct LockControl: View {
+    let symbol: String
+    let size: CGFloat
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: size, weight: .semibold))
+                .foregroundStyle(.white.opacity(hovering ? 1 : 0.85))
+                .frame(width: size + 14, height: 36)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+    }
+}
+
 private struct LockNowPlaying: View {
     @ObservedObject var player: NowPlaying
     @ObservedObject var lyrics: LyricsService
@@ -125,7 +145,14 @@ private struct LockNowPlaying: View {
                         Text(player.isBrowser ? (player.player ?? "") : player.artist)
                             .font(.system(size: 13)).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
                     }
-                    .frame(width: 230, alignment: .leading)
+                    .frame(width: 150, alignment: .leading)
+                    HStack(spacing: 4) {
+                        LockControl(symbol: "backward.fill", size: 14) { player.send("previous track") }
+                        LockControl(symbol: player.isBrowser ? "playpause.fill" : (player.isPlaying ? "pause.fill" : "play.fill"),
+                                    size: 22) { player.send("playpause") }
+                        LockControl(symbol: "forward.fill", size: 14) { player.send("next track") }
+                    }
+                    .frame(width: 80)
                 }
                 if !player.isBrowser && player.duration > 0 {
                     TimelineView(.periodic(from: .now, by: 0.5)) { ctx in
