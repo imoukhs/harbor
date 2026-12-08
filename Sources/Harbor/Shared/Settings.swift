@@ -101,6 +101,9 @@ final class AppSettings: ObservableObject {
     @Published var cleanerEnabled: Bool { didSet { save(cleanerEnabled, "cleanerEnabled") } }
     @Published var uninstallerEnabled: Bool { didSet { save(uninstallerEnabled, "uninstallerEnabled") } }
     @Published var largeFilesEnabled: Bool { didSet { save(largeFilesEnabled, "largeFilesEnabled") } }
+    @Published var keepAwakeEnabled: Bool { didSet { save(keepAwakeEnabled, "keepAwakeEnabled") } }
+    @Published var keepAwakeDisplay: Bool { didSet { save(keepAwakeDisplay, "keepAwakeDisplay") } }
+    @Published var keepAwakeBatteryStop: Bool { didSet { save(keepAwakeBatteryStop, "keepAwakeBatteryStop") } }
     @Published var homeShowStorage: Bool { didSet { save(homeShowStorage, "homeShowStorage") } }
     @Published var homeShowBattery: Bool { didSet { save(homeShowBattery, "homeShowBattery") } }
     @Published var homeShowNowPlaying: Bool { didSet { save(homeShowNowPlaying, "homeShowNowPlaying") } }
@@ -163,6 +166,9 @@ final class AppSettings: ObservableObject {
         uninstallerEnabled = Self.get("uninstallerEnabled", true)
         largeFilesEnabled = Self.get("largeFilesEnabled", true)
         homeShowStorage = Self.get("homeShowStorage", true)
+        keepAwakeEnabled = Self.get("keepAwakeEnabled", true)
+        keepAwakeDisplay = Self.get("keepAwakeDisplay", true)
+        keepAwakeBatteryStop = Self.get("keepAwakeBatteryStop", true)
         homeShowBattery = Self.get("homeShowBattery", true)
         homeShowNowPlaying = Self.get("homeShowNowPlaying", true)
         clipboardHotKey = Self.get("clipboardHotKey", true)

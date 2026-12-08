@@ -8,6 +8,7 @@ struct HomeView: View {
     @ObservedObject var cleaner: CleanerModel
     @ObservedObject var settings = AppSettings.shared
     @ObservedObject var cleanerSettings = CleanerSettings.shared
+    @ObservedObject var keepAwake = KeepAwake.shared
     var actions: HarborActions
     var go: (SettingsPane) -> Void
 
@@ -44,6 +45,10 @@ struct HomeView: View {
                                 isOn: $settings.uninstallerEnabled, open: { go(.uninstall) }, go: go)
                     FeatureTile(pane: .largeFiles, subtitle: "Find big files and duplicate copies",
                                 isOn: $settings.largeFilesEnabled, open: { go(.largeFiles) }, go: go)
+                    FeatureTile(pane: .general, title: "Keep Awake", symbol: "cup.and.saucer.fill", color: .brown,
+                                subtitle: keepAwake.isOn ? "On · \(keepAwake.remaining)" : "Stop your Mac from sleeping",
+                                isOn: $settings.keepAwakeEnabled,
+                                open: settings.keepAwakeEnabled ? { keepAwake.toggle() } : nil, openTitle: keepAwake.isOn ? "Turn Off" : "Turn On", go: go)
                     FeatureTile(pane: .launcher, title: "Clipboard History", symbol: "doc.on.clipboard.fill", color: .yellow,
                                 subtitle: "⌥⌘V for everything you copied",
                                 isOn: $settings.clipboardEnabled, open: actions.openClipboard, go: go)
@@ -169,6 +174,7 @@ private struct FeatureTile: View {
     let subtitle: String
     var isOn: Binding<Bool>?
     var open: (() -> Void)?
+    var openTitle = "Open"
     var go: (SettingsPane) -> Void
     @State private var hovering = false
 
@@ -188,7 +194,7 @@ private struct FeatureTile: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 8) {
-                if let open { Button("Open", action: open).controlSize(.small) }
+                if let open { Button(openTitle, action: open).controlSize(.small) }
                 Button("Settings") { go(pane) }.controlSize(.small).buttonStyle(.borderless)
             }
             .disabled(isOn?.wrappedValue == false)

@@ -72,6 +72,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.launcher.toggleClipboard()
             } : nil
         }.store(in: &bag)
+        settings.$keepAwakeEnabled.sink { on in if !on { KeepAwake.shared.stop() } }.store(in: &bag)
+        settings.$keepAwakeDisplay.dropFirst().sink { _ in
+            DispatchQueue.main.async { KeepAwake.shared.refresh() }
+        }.store(in: &bag)
         setupStatusItem()
         settings.$showMenuBarIcon.sink { [weak self] on in self?.statusItem?.isVisible = on }.store(in: &bag)
 
@@ -84,6 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 switch command {
                 case "launcher": self?.launcher.toggle()
                 case "clipboard": self?.launcher.toggleClipboard()
+                case "keep-awake": KeepAwake.shared.toggle()
                 case "notch": self?.notch.open()
                 case "notch-close": self?.notch.close()
                 case "settings": self?.showSettings()
@@ -133,6 +138,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let hint = menu.addItem(withTitle: "Window switcher: \(settings.switcherShortcut == .commandTab ? "⌘" : "⌥") Tab", action: nil, keyEquivalent: "")
             hint.isEnabled = false
         }
+        if settings.keepAwakeEnabled {
+            let awake = KeepAwake.shared
+            let item = menu.addItem(withTitle: awake.isOn ? "Keep Awake: \(awake.remaining)" : "Keep Awake", action: nil, keyEquivalent: "")
+            item.image = NSImage(systemSymbolName: awake.isOn ? "cup.and.saucer.fill" : "cup.and.saucer", accessibilityDescription: nil)
+            let sub = NSMenu()
+            let off = sub.addItem(withTitle: "Off", action: #selector(keepAwakeOff), keyEquivalent: "")
+            off.state = awake.isOn ? .off : .on
+            for (i, d) in KeepAwake.durations.enumerated() {
+                let it = sub.addItem(withTitle: d.label, action: #selector(keepAwakeFor(_:)), keyEquivalent: "")
+                it.tag = i
+            }
+            for i in sub.items { i.target = self }
+            item.submenu = sub
+        }
         if settings.cleanerEnabled {
             menu.addItem(withTitle: "Clean My Mac…", action: #selector(openCleaner), keyEquivalent: "")
         }
@@ -144,6 +163,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openLauncher() { launcher.show() }
+    @objc private func keepAwakeOff() { KeepAwake.shared.stop() }
+    @objc private func keepAwakeFor(_ sender: NSMenuItem) { KeepAwake.shared.start(KeepAwake.durations[sender.tag].seconds) }
     @objc private func openClipboard() { launcher.toggleClipboard() }
     @objc private func openSettings() { showSettings() }
     @objc private func openCleaner() { showMain(pane: .cleaner) }

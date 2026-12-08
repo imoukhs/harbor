@@ -176,10 +176,19 @@ struct SettingsView: View {
             Toggle("Cleaner", isOn: $settings.cleanerEnabled)
             Toggle("Uninstall Apps", isOn: $settings.uninstallerEnabled)
             Toggle("Large Files", isOn: $settings.largeFilesEnabled)
+            Toggle("Keep Awake", isOn: $settings.keepAwakeEnabled)
         } header: {
             Text("Features")
         } footer: {
             Note("Anything you switch off stops running and disappears from the sidebar, Home and the menu bar.")
+        }
+        if settings.keepAwakeEnabled {
+            Section("Keep Awake") {
+                KeepAwakeControls()
+                Toggle("Keep the display on too", isOn: $settings.keepAwakeDisplay)
+                Toggle("Stop when the battery drops to 20%", isOn: $settings.keepAwakeBatteryStop)
+                Note("Stops your Mac from going to sleep, like caffeinate. Also in the menu bar icon's menu and the cup button in the notch.")
+            }
         }
         Section("Home") {
             Toggle("Storage card", isOn: $settings.homeShowStorage)

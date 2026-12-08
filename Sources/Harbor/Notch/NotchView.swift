@@ -31,6 +31,7 @@ struct NotchShape: Shape {
 struct NotchRootView: View {
     @ObservedObject var model: NotchModel
     @ObservedObject var settings = AppSettings.shared
+    @ObservedObject var keepAwake = KeepAwake.shared
     @ObservedObject var player: NowPlaying
     @ObservedObject var battery: BatteryMonitor
     @ObservedObject var timer: NotchTimer
@@ -108,6 +109,11 @@ struct NotchRootView: View {
                     .buttonStyle(.plain)
                 }
                 Spacer()
+                if settings.keepAwakeEnabled {
+                    HeaderButton(symbol: keepAwake.isOn ? "cup.and.saucer.fill" : "cup.and.saucer", action: { keepAwake.toggle() })
+                        .foregroundStyle(keepAwake.isOn ? Color.orange : Color.white)
+                        .help(keepAwake.isOn ? "Keeping your Mac awake (\(keepAwake.remaining)). Click to stop." : "Keep your Mac awake")
+                }
                 if settings.launcherEnabled { HeaderButton(symbol: "square.grid.3x3.fill", action: openLauncher) }
                 HeaderButton(symbol: "gearshape.fill", action: openSettings)
             }
