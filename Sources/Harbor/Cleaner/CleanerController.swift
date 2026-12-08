@@ -95,6 +95,7 @@ final class CleanerController: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func checkSchedule() {
+        guard AppSettings.shared.cleanerEnabled else { return }
         guard let due = settings.nextDue, Date() >= due else { return }
         guard model.phase != .scanning, model.phase != .cleaning else { return }
         model.selected = settings.categories

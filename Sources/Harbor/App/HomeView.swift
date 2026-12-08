@@ -23,9 +23,9 @@ struct HomeView: View {
                 }
 
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
-                    storageCard
-                    if battery.hasBattery { batteryCard }
-                    nowPlayingCard
+                    if settings.homeShowStorage { storageCard }
+                    if battery.hasBattery && settings.homeShowBattery { batteryCard }
+                    if settings.homeShowNowPlaying { nowPlayingCard }
                 }
 
                 Text("Features").font(.system(size: 15, weight: .semibold)).padding(.top, 4)
@@ -37,9 +37,16 @@ struct HomeView: View {
                     FeatureTile(pane: .switcher, subtitle: settings.switcherShortcut == .commandTab ? "⌘ Tab between every window" : "⌥ Tab between every window",
                                 isOn: $settings.switcherEnabled, open: nil, go: go)
                     FeatureTile(pane: .launcher, subtitle: settings.launcherOptionTab ? "⌥ Tab to open your apps" : "⌥⌘L to open your apps",
-                                isOn: $settings.launcherHotKey, open: actions.openLauncher, go: go)
+                                isOn: $settings.launcherEnabled, open: actions.openLauncher, go: go)
                     FeatureTile(pane: .cleaner, subtitle: cleanerSettings.schedule == .off ? "Free up space on your Mac" : "Checks \(cleanerSettings.schedule.label.lowercased())",
-                                isOn: nil, open: { go(.cleaner) }, go: go)
+                                isOn: $settings.cleanerEnabled, open: { go(.cleaner) }, go: go)
+                    FeatureTile(pane: .uninstall, subtitle: "Remove apps and the files they leave behind",
+                                isOn: $settings.uninstallerEnabled, open: { go(.uninstall) }, go: go)
+                    FeatureTile(pane: .largeFiles, subtitle: "Find big files and duplicate copies",
+                                isOn: $settings.largeFilesEnabled, open: { go(.largeFiles) }, go: go)
+                    FeatureTile(pane: .launcher, title: "Clipboard History", symbol: "doc.on.clipboard.fill", color: .yellow,
+                                subtitle: "⌥⌘V for everything you copied",
+                                isOn: $settings.clipboardEnabled, open: actions.openClipboard, go: go)
                 }
             }
             .padding(28)
@@ -69,7 +76,7 @@ struct HomeView: View {
                     default: Text("Not scanned yet").foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Clean…") { go(.cleaner) }.buttonStyle(.borderedProminent).tint(.teal)
+                    if settings.cleanerEnabled { Button("Clean…") { go(.cleaner) }.buttonStyle(.borderedProminent).tint(.teal) }
                 }
                 .font(.system(size: 13))
             }
@@ -156,6 +163,9 @@ private struct HomeCard<Content: View>: View {
 
 private struct FeatureTile: View {
     let pane: SettingsPane
+    var title: String? = nil
+    var symbol: String? = nil
+    var color: Color? = nil
     let subtitle: String
     var isOn: Binding<Bool>?
     var open: (() -> Void)?
@@ -165,15 +175,15 @@ private struct FeatureTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Image(systemName: pane.symbol)
+                Image(systemName: symbol ?? pane.symbol)
                     .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                     .frame(width: 34, height: 34)
-                    .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(pane.color.gradient))
+                    .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill((color ?? pane.color).gradient))
                 Spacer()
                 if let isOn { Toggle("", isOn: isOn).toggleStyle(.switch).labelsHidden().controlSize(.small) }
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(pane.title).font(.system(size: 14, weight: .semibold))
+                Text(title ?? pane.title).font(.system(size: 14, weight: .semibold))
                 Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -181,7 +191,9 @@ private struct FeatureTile: View {
                 if let open { Button("Open", action: open).controlSize(.small) }
                 Button("Settings") { go(pane) }.controlSize(.small).buttonStyle(.borderless)
             }
+            .disabled(isOn?.wrappedValue == false)
         }
+        .opacity(isOn?.wrappedValue == false ? 0.55 : 1)
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(hovering ? 0.08 : 0.05)))

@@ -96,6 +96,15 @@ final class AppSettings: ObservableObject {
     @Published var iconSize: Double { didSet { save(iconSize, "iconSize") } }
 
     // Clipboard history
+    // Features you can switch off entirely (hidden from the sidebar, Home and menus)
+    @Published var launcherEnabled: Bool { didSet { save(launcherEnabled, "launcherEnabled") } }
+    @Published var cleanerEnabled: Bool { didSet { save(cleanerEnabled, "cleanerEnabled") } }
+    @Published var uninstallerEnabled: Bool { didSet { save(uninstallerEnabled, "uninstallerEnabled") } }
+    @Published var largeFilesEnabled: Bool { didSet { save(largeFilesEnabled, "largeFilesEnabled") } }
+    @Published var homeShowStorage: Bool { didSet { save(homeShowStorage, "homeShowStorage") } }
+    @Published var homeShowBattery: Bool { didSet { save(homeShowBattery, "homeShowBattery") } }
+    @Published var homeShowNowPlaying: Bool { didSet { save(homeShowNowPlaying, "homeShowNowPlaying") } }
+
     @Published var clipboardEnabled: Bool { didSet { save(clipboardEnabled, "clipboardEnabled") } }
     @Published var clipboardHotKey: Bool { didSet { save(clipboardHotKey, "clipboardHotKey") } }
     @Published var clipboardPaste: Bool { didSet { save(clipboardPaste, "clipboardPaste") } }
@@ -149,6 +158,13 @@ final class AppSettings: ObservableObject {
         rows = Self.get("rows", 5)
         iconSize = Self.get("iconSize", 76.0)
         clipboardEnabled = Self.get("clipboardEnabled", true)
+        launcherEnabled = Self.get("launcherEnabled", true)
+        cleanerEnabled = Self.get("cleanerEnabled", true)
+        uninstallerEnabled = Self.get("uninstallerEnabled", true)
+        largeFilesEnabled = Self.get("largeFilesEnabled", true)
+        homeShowStorage = Self.get("homeShowStorage", true)
+        homeShowBattery = Self.get("homeShowBattery", true)
+        homeShowNowPlaying = Self.get("homeShowNowPlaying", true)
         clipboardHotKey = Self.get("clipboardHotKey", true)
         clipboardPaste = Self.get("clipboardPaste", true)
         clipboardLimit = Self.get("clipboardKeep", 200)

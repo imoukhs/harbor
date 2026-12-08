@@ -14,6 +14,21 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Turned-off features leave the sidebar; switch them back on in General or on Home.
+    var isVisible: Bool {
+        let s = AppSettings.shared
+        switch self {
+        case .notch: return s.notchEnabled
+        case .dock: return s.dockPreviewsEnabled
+        case .switcher: return s.switcherEnabled
+        case .launcher: return s.launcherEnabled || s.clipboardEnabled
+        case .cleaner: return s.cleanerEnabled
+        case .uninstall: return s.uninstallerEnabled
+        case .largeFiles: return s.largeFilesEnabled
+        default: return true
+        }
+    }
+
     var title: String {
         switch self {
         case .home: "Home"
@@ -71,6 +86,7 @@ struct HarborActions {
     var resetLauncher: () -> Void = {}
     var previewLockWidgets: () -> Void = {}
     var openLauncher: () -> Void = {}
+    var openClipboard: () -> Void = {}
     var openNotch: () -> Void = {}
     var enableCleanerReminders: () -> Void = {}
 }
@@ -89,7 +105,7 @@ struct SettingsView: View {
             List(selection: $pane) {
                 ForEach(SettingsPane.Group.allCases, id: \.self) { g in
                     Section(g.rawValue) {
-                        ForEach(SettingsPane.allCases.filter { $0.group == g }) { p in
+                        ForEach(SettingsPane.allCases.filter { $0.group == g && $0.isVisible }) { p in
                             Label {
                                 Text(p.title)
                             } icon: {
@@ -151,11 +167,24 @@ struct SettingsView: View {
     // MARK: Panes
 
     @ViewBuilder private var general: some View {
-        Section("Features") {
+        Section {
             Toggle("Notch island", isOn: $settings.notchEnabled)
             Toggle("Dock window previews", isOn: $settings.dockPreviewsEnabled)
             Toggle("Window switcher", isOn: $settings.switcherEnabled)
-            Toggle("Launcher shortcut ⌥⌘L", isOn: $settings.launcherHotKey)
+            Toggle("Launcher", isOn: $settings.launcherEnabled)
+            Toggle("Clipboard history", isOn: $settings.clipboardEnabled)
+            Toggle("Cleaner", isOn: $settings.cleanerEnabled)
+            Toggle("Uninstall Apps", isOn: $settings.uninstallerEnabled)
+            Toggle("Large Files", isOn: $settings.largeFilesEnabled)
+        } header: {
+            Text("Features")
+        } footer: {
+            Note("Anything you switch off stops running and disappears from the sidebar, Home and the menu bar.")
+        }
+        Section("Home") {
+            Toggle("Storage card", isOn: $settings.homeShowStorage)
+            Toggle("Battery card", isOn: $settings.homeShowBattery)
+            Toggle("Now playing card", isOn: $settings.homeShowNowPlaying)
         }
         Section("System") {
             Toggle("Open Harbor at login", isOn: Binding(get: { settings.launchAtLogin },
@@ -258,6 +287,9 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var launcher: some View {
+        Section {
+            Toggle("Launcher", isOn: $settings.launcherEnabled)
+        }
         Section("Opening") {
             Toggle("Shortcut ⌥⌘L", isOn: $settings.launcherHotKey)
             Toggle("Shortcut ⌥ Tab", isOn: $settings.launcherOptionTab)

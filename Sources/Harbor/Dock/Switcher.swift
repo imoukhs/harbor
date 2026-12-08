@@ -171,7 +171,7 @@ final class SwitcherController {
         let other: CGEventFlags = useCommand ? .maskAlternate : .maskCommand
         let chord = flags.contains(held) && !flags.contains(other) && !flags.contains(.maskControl)
         let optionTab = key == 48 && flags.contains(.maskAlternate) && !flags.contains(.maskCommand)
-            && !flags.contains(.maskControl) && useCommand && st.launcherOptionTab
+            && !flags.contains(.maskControl) && useCommand && st.launcherOptionTab && st.launcherEnabled
 
         switch type {
         case .keyDown:

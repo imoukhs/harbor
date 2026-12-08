@@ -108,7 +108,7 @@ struct NotchRootView: View {
                     .buttonStyle(.plain)
                 }
                 Spacer()
-                HeaderButton(symbol: "square.grid.3x3.fill", action: openLauncher)
+                if settings.launcherEnabled { HeaderButton(symbol: "square.grid.3x3.fill", action: openLauncher) }
                 HeaderButton(symbol: "gearshape.fill", action: openSettings)
             }
             .padding(.horizontal, 20)

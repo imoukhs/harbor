@@ -54,11 +54,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings.$dockPreviewsEnabled.sink { [weak self] on in self?.dock.setEnabled(on) }.store(in: &bag)
         settings.$switcherEnabled.sink { [weak self] on in self?.switcher.setEnabled(on) }.store(in: &bag)
 
-        hotCorner = HotCornerWatcher { [weak self] in self?.launcher.toggle() }
+        hotCorner = HotCornerWatcher { [weak self] in
+            if AppSettings.shared.launcherEnabled { self?.launcher.toggle() }
+        }
         switcher.onLauncherShortcut = { [weak self] in self?.launcher.toggle() }
-        settings.$launcherHotKey.sink { [weak self] on in
+        settings.$launcherHotKey.combineLatest(settings.$launcherEnabled).sink { [weak self] key, on in
             guard let self else { return }
-            self.hotKey = on ? GlobalHotKey(id: 1, keyCode: kVK_ANSI_L, modifiers: optionKey | cmdKey) { [weak self] in
+            if !on { self.launcher.hide() }
+            self.hotKey = key && on ? GlobalHotKey(id: 1, keyCode: kVK_ANSI_L, modifiers: optionKey | cmdKey) { [weak self] in
                 self?.launcher.toggle()
             } : nil
         }.store(in: &bag)
@@ -109,21 +112,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "sailboat.fill", accessibilityDescription: "Harbor")
         let menu = NSMenu()
+        menu.delegate = self
+        item.menu = menu
+        statusItem = item
+    }
+
+    /// Built each time it opens, so switched-off features don't show.
+    private func fillStatusMenu(_ menu: NSMenu) {
+        menu.removeAllItems()
         menu.addItem(withTitle: "Open Harbor", action: #selector(openHome), keyEquivalent: "")
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Open Launcher", action: #selector(openLauncher), keyEquivalent: "l")
-        menu.addItem(withTitle: "Clipboard History", action: #selector(openClipboard), keyEquivalent: "v")
-            .keyEquivalentModifierMask = [.option, .command]
-        let hint = menu.addItem(withTitle: "Window switcher: \(settings.switcherShortcut == .commandTab ? "⌘" : "⌥") Tab", action: nil, keyEquivalent: "")
-        hint.isEnabled = false
-        menu.addItem(withTitle: "Clean My Mac…", action: #selector(openCleaner), keyEquivalent: "")
+        if settings.launcherEnabled {
+            menu.addItem(withTitle: "Open Launcher", action: #selector(openLauncher), keyEquivalent: "l")
+        }
+        if settings.clipboardEnabled {
+            menu.addItem(withTitle: "Clipboard History", action: #selector(openClipboard), keyEquivalent: "v")
+                .keyEquivalentModifierMask = [.option, .command]
+        }
+        if settings.switcherEnabled {
+            let hint = menu.addItem(withTitle: "Window switcher: \(settings.switcherShortcut == .commandTab ? "⌘" : "⌥") Tab", action: nil, keyEquivalent: "")
+            hint.isEnabled = false
+        }
+        if settings.cleanerEnabled {
+            menu.addItem(withTitle: "Clean My Mac…", action: #selector(openCleaner), keyEquivalent: "")
+        }
         menu.addItem(withTitle: "Check for Updates…", action: #selector(checkUpdates), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         menu.addItem(withTitle: "Quit Harbor", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         for i in menu.items where i.action != #selector(NSApplication.terminate(_:)) { i.target = self }
-        item.menu = menu
-        statusItem = item
     }
 
     @objc private func openLauncher() { launcher.show() }
@@ -145,6 +162,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             actions.resetLauncher = { [weak self] in self?.launcher.model.resetToAlphabetical() }
             actions.previewLockWidgets = { [weak self] in self?.lockWidgets?.preview() }
             actions.openLauncher = { [weak self] in self?.launcher.show() }
+            actions.openClipboard = { [weak self] in self?.launcher.toggleClipboard() }
             actions.openNotch = { [weak self] in self?.notch.open() }
             actions.enableCleanerReminders = { [weak self] in self?.cleaner.requestNotifications() }
             let root = SettingsView(player: player, battery: battery, cleaner: cleaner.model, actions: actions)
@@ -195,13 +213,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let goItem = NSMenuItem()
         let go = NSMenu(title: "Go")
-        for (i, p) in SettingsPane.allCases.enumerated() {
+        for (i, p) in SettingsPane.allCases.filter(\.isVisible).enumerated() {
             let item = go.addItem(withTitle: p.title, action: #selector(goToPane(_:)), keyEquivalent: i < 9 ? "\(i + 1)" : "")
             item.representedObject = p.rawValue
             item.target = self
         }
         go.addItem(.separator())
-        go.addItem(withTitle: "Open Launcher", action: #selector(openLauncher), keyEquivalent: "l").target = self
+        if settings.launcherEnabled {
+            go.addItem(withTitle: "Open Launcher", action: #selector(openLauncher), keyEquivalent: "l").target = self
+        }
         goItem.submenu = go
         main.addItem(goItem)
 
@@ -217,6 +237,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func goToPane(_ sender: NSMenuItem) {
         if let raw = sender.representedObject as? String { showMain(pane: SettingsPane(rawValue: raw)) }
+    }
+}
+
+extension AppDelegate: NSMenuDelegate {
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        MainActor.assumeIsolated { fillStatusMenu(menu) }
     }
 }
 
