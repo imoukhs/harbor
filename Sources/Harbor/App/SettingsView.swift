@@ -248,6 +248,10 @@ struct SettingsView: View {
             Toggle("Weather", isOn: $settings.lockWidgetWeather)
                 .disabled(!settings.lockWidgetsEnabled)
             if settings.lockWidgetsEnabled && settings.lockWidgetWeather { WeatherPlaceRow() }
+            SliderRow(title: "Distance from the top", value: Binding(get: { settings.lockWidgetsTop * 100 },
+                                                                     set: { settings.lockWidgetsTop = $0 / 100 }),
+                      range: 20...75, step: 1, unit: "%")
+                .disabled(!settings.lockWidgetsEnabled)
             Note("A running timer also appears. Widgets are display-only.")
             Button("Preview for 6 seconds") { previewLockWidgets() }
                 .disabled(!settings.lockWidgetsEnabled)

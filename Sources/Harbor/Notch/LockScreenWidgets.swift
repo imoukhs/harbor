@@ -39,7 +39,9 @@ final class LockScreenWidgetsController {
             guard let self, self.locked, let screen = NSScreen.main, let host = self.panel.contentView else { return }
             let size = host.fittingSize
             let f = screen.frame
-            self.panel.setFrame(CGRect(x: f.midX - size.width / 2, y: f.midY - size.height / 2 - f.height * 0.04,
+            // Just under the lock screen clock; how far down is adjustable in Settings.
+            let top = f.height * AppSettings.shared.lockWidgetsTop
+            self.panel.setFrame(CGRect(x: f.midX - size.width / 2, y: f.maxY - top - size.height,
                                        width: size.width, height: size.height), display: true)
             self.panel.alphaValue = 0
             self.panel.orderFrontRegardless()

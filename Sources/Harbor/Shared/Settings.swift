@@ -71,6 +71,8 @@ final class AppSettings: ObservableObject {
     @Published var lockWidgetsEnabled: Bool { didSet { save(lockWidgetsEnabled, "lockWidgetsEnabled") } }
     @Published var lockWidgetMusic: Bool { didSet { save(lockWidgetMusic, "lockWidgetMusic") } }
     @Published var lockWidgetBattery: Bool { didSet { save(lockWidgetBattery, "lockWidgetBattery") } }
+    /// Top of the lock screen widgets, as a share of the screen height from the top.
+    @Published var lockWidgetsTop: Double { didSet { save(lockWidgetsTop, "lockWidgetsTop") } }
     @Published var lockWidgetWeather: Bool { didSet { save(lockWidgetWeather, "lockWidgetWeather") } }
     @Published var lockWidgetDevices: Bool { didSet { save(lockWidgetDevices, "lockWidgetDevices") } }
 
@@ -143,6 +145,7 @@ final class AppSettings: ObservableObject {
         lockWidgetMusic = Self.get("lockWidgetMusic", true)
         lockWidgetBattery = Self.get("lockWidgetBattery", true)
         lockWidgetWeather = Self.get("lockWidgetWeather", true)
+        lockWidgetsTop = Self.get("lockWidgetsTop", 0.3)
         lockWidgetDevices = Self.get("lockWidgetDevices", true)
 
         dockPreviewsEnabled = Self.get("dockPreviewsEnabled", true)
