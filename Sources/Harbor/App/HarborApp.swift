@@ -86,6 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case "settings": self?.showSettings()
                 case "switcher": self?.switcher.present()
                 case "dump-media": self?.player.dumpBrowsers()
+                case let c? where c.hasPrefix("dump-leftovers:"): AppUninstaller.dump(bundleID: String(c.dropFirst(15)))
                 case "lock-preview": self?.lockWidgets?.preview()
                 case "cleaner": self?.showMain(pane: .cleaner)
                 case "home": self?.showMain(pane: .home)
