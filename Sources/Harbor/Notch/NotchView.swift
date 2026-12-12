@@ -110,9 +110,13 @@ struct NotchRootView: View {
                 }
                 Spacer()
                 if settings.keepAwakeEnabled {
-                    HeaderButton(symbol: keepAwake.isOn ? "cup.and.saucer.fill" : "cup.and.saucer", action: { keepAwake.toggle() })
+                    HeaderButton(symbol: keepAwake.isOn ? "cup.and.heat.waves.fill" : "cup.and.saucer", action: { keepAwake.toggle() })
                         .foregroundStyle(keepAwake.isOn ? Color.orange : Color.white)
-                        .help(keepAwake.isOn ? "Keeping your Mac awake (\(keepAwake.remaining)). Click to stop." : "Keep your Mac awake")
+                        .help(keepAwake.isOn ? "Keeping your Mac awake (\(keepAwake.remaining)). Click to stop, right-click for how long." : "Keep your Mac awake. Right-click for how long.")
+                        .contextMenu {
+                            ForEach(KeepAwake.durations, id: \.label) { d in Button(d.label) { keepAwake.start(d.seconds) } }
+                            if keepAwake.isOn { Divider(); Button("Turn Off") { keepAwake.stop() } }
+                        }
                 }
                 if settings.launcherEnabled { HeaderButton(symbol: "square.grid.3x3.fill", action: openLauncher) }
                 HeaderButton(symbol: "gearshape.fill", action: openSettings)

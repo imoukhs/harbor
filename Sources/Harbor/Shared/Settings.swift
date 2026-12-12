@@ -108,6 +108,11 @@ final class AppSettings: ObservableObject {
     @Published var keepAwakeEnabled: Bool { didSet { save(keepAwakeEnabled, "keepAwakeEnabled") } }
     @Published var keepAwakeDisplay: Bool { didSet { save(keepAwakeDisplay, "keepAwakeDisplay") } }
     @Published var keepAwakeBatteryStop: Bool { didSet { save(keepAwakeBatteryStop, "keepAwakeBatteryStop") } }
+    @Published var touchBarEnabled: Bool { didSet { save(touchBarEnabled, "touchBarEnabled") } }
+    @Published var touchBarMusic: Bool { didSet { save(touchBarMusic, "touchBarMusic") } }
+    @Published var touchBarKeepAwake: Bool { didSet { save(touchBarKeepAwake, "touchBarKeepAwake") } }
+    @Published var touchBarStats: Bool { didSet { save(touchBarStats, "touchBarStats") } }
+    @Published var touchBarShortcuts: Bool { didSet { save(touchBarShortcuts, "touchBarShortcuts") } }
     @Published var homeShowStorage: Bool { didSet { save(homeShowStorage, "homeShowStorage") } }
     @Published var homeShowBattery: Bool { didSet { save(homeShowBattery, "homeShowBattery") } }
     @Published var homeShowNowPlaying: Bool { didSet { save(homeShowNowPlaying, "homeShowNowPlaying") } }
@@ -173,6 +178,11 @@ final class AppSettings: ObservableObject {
         uninstallerEnabled = Self.get("uninstallerEnabled", true)
         largeFilesEnabled = Self.get("largeFilesEnabled", true)
         homeShowStorage = Self.get("homeShowStorage", true)
+        touchBarEnabled = Self.get("touchBarEnabled", true)
+        touchBarMusic = Self.get("touchBarMusic", true)
+        touchBarKeepAwake = Self.get("touchBarKeepAwake", true)
+        touchBarStats = Self.get("touchBarStats", true)
+        touchBarShortcuts = Self.get("touchBarShortcuts", true)
         keepAwakeEnabled = Self.get("keepAwakeEnabled", true)
         keepAwakeDisplay = Self.get("keepAwakeDisplay", true)
         keepAwakeBatteryStop = Self.get("keepAwakeBatteryStop", true)

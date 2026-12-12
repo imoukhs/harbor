@@ -161,6 +161,14 @@ final class FileFinderModel: ObservableObject {
         for g in groups { for f in g.dropFirst() { chosen.insert(f.id) } }
     }
 
+    var extraCopyCount: Int { groups.reduce(0) { $0 + $1.count - 1 } }
+
+    /// One click: keeps the oldest copy in every set and moves the rest to the Trash.
+    func trashExtraCopies() {
+        chosen = Set(groups.flatMap { $0.dropFirst().map(\.id) })
+        trashChosen()
+    }
+
     func trashChosen() {
         var moved = 0, failed = 0, bytes: Int64 = 0
         let all = Dictionary((files + groups.flatMap { $0 }).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -182,6 +190,7 @@ final class FileFinderModel: ObservableObject {
 struct FileFinderView: View {
     @StateObject private var model = FileFinderModel()
     @State private var confirming = false
+    @State private var confirmingDupes = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -196,6 +205,12 @@ struct FileFinderView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("\(formatBytes(model.chosenBytes)) goes to the Trash. You can put the files back until you empty it.")
+        }
+        .alert("Delete all \(model.extraCopyCount) duplicate\(model.extraCopyCount == 1 ? "" : "s")?", isPresented: $confirmingDupes) {
+            Button("Move Duplicates to Trash", role: .destructive) { model.trashExtraCopies() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Harbor keeps the oldest copy of each file and moves the other \(model.extraCopyCount) to the Trash, freeing \(formatBytes(model.wasted)). You can put them back until you empty the Trash.")
         }
     }
 
@@ -267,12 +282,22 @@ struct FileFinderView: View {
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 14) {
-                        HStack {
-                            Text("\(model.groups.count) sets of copies · \(formatBytes(model.wasted)) in extra copies")
-                                .font(.system(size: 12)).foregroundStyle(.secondary)
+                        HStack(spacing: 12) {
+                            Image(systemName: "doc.on.doc.fill").font(.system(size: 22)).foregroundStyle(.orange)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(formatBytes(model.wasted)) in duplicates").font(.system(size: 15, weight: .semibold))
+                                Text("\(model.extraCopyCount) extra cop\(model.extraCopyCount == 1 ? "y" : "ies") across \(model.groups.count) file\(model.groups.count == 1 ? "" : "s"). The oldest copy of each is kept.")
+                                    .font(.system(size: 12)).foregroundStyle(.secondary)
+                            }
                             Spacer()
                             Button("Select Extra Copies") { model.chooseExtraCopies() }.controlSize(.small)
+                            Button { confirmingDupes = true } label: {
+                                Label("Delete All Duplicates", systemImage: "trash")
+                            }
+                            .buttonStyle(.borderedProminent).tint(.red).controlSize(.regular)
                         }
+                        .padding(14)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.orange.opacity(0.08)))
                         ForEach(model.groups, id: \.first!.id) { g in
                             VStack(spacing: 4) {
                                 ForEach(Array(g.enumerated()), id: \.element.id) { i, f in

@@ -88,6 +88,7 @@ struct HarborActions {
     var openLauncher: () -> Void = {}
     var openClipboard: () -> Void = {}
     var openNotch: () -> Void = {}
+    var showTouchBar: () -> Void = {}
     var enableCleanerReminders: () -> Void = {}
 }
 
@@ -177,6 +178,7 @@ struct SettingsView: View {
             Toggle("Uninstall Apps", isOn: $settings.uninstallerEnabled)
             Toggle("Large Files", isOn: $settings.largeFilesEnabled)
             Toggle("Keep Awake", isOn: $settings.keepAwakeEnabled)
+            if TouchBarController.available { Toggle("Touch Bar", isOn: $settings.touchBarEnabled) }
         } header: {
             Text("Features")
         } footer: {
@@ -188,6 +190,19 @@ struct SettingsView: View {
                 Toggle("Keep the display on too", isOn: $settings.keepAwakeDisplay)
                 Toggle("Stop when the battery drops to 20%", isOn: $settings.keepAwakeBatteryStop)
                 Note("Stops your Mac from going to sleep, like caffeinate. Also in the menu bar icon's menu and the cup button in the notch.")
+            }
+        }
+        if TouchBarController.available && settings.touchBarEnabled {
+            Section("Touch Bar") {
+                Toggle("Music controls", isOn: $settings.touchBarMusic)
+                Toggle("Keep Awake", isOn: $settings.touchBarKeepAwake)
+                Toggle("CPU and memory", isOn: $settings.touchBarStats)
+                Toggle("Shortcuts (clipboard, launcher, notch)", isOn: $settings.touchBarShortcuts)
+                HStack {
+                    Note("Tap the Harbor icon in the Control Strip, on the right of the Touch Bar, to open Harbor's bar over any app. Tap × to tuck it away again.")
+                    Spacer()
+                    Button("Show Now") { actions.showTouchBar() }
+                }
             }
         }
         Section("Home") {

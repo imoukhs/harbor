@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let launcher = LauncherController()
     private var hotCorner: HotCornerWatcher?
     private var lockWidgets: LockScreenWidgetsController?
+    private var touchBar: TouchBarController?
     private let cleaner = CleanerController()
     private var hotKey: GlobalHotKey?
     private var clipHotKey: GlobalHotKey?
@@ -53,6 +54,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings.$notchEnabled.sink { [weak self] on in self?.notch.setEnabled(on) }.store(in: &bag)
         settings.$dockPreviewsEnabled.sink { [weak self] on in self?.dock.setEnabled(on) }.store(in: &bag)
         settings.$switcherEnabled.sink { [weak self] on in self?.switcher.setEnabled(on) }.store(in: &bag)
+        touchBar = TouchBarController(player: player, actions: .init(
+            clipboard: { [weak self] in self?.launcher.toggleClipboard() },
+            launcher: { [weak self] in self?.launcher.toggle() },
+            notch: { [weak self] in self?.notch.open() }))
+        settings.$touchBarEnabled.sink { [weak self] on in self?.touchBar?.setEnabled(on) }.store(in: &bag)
 
         hotCorner = HotCornerWatcher { [weak self] in
             if AppSettings.shared.launcherEnabled { self?.launcher.toggle() }
@@ -96,6 +102,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case "dump-media": self?.player.dumpBrowsers()
                 case let c? where c.hasPrefix("dump-leftovers:"): AppUninstaller.dump(bundleID: String(c.dropFirst(15)))
                 case "lock-preview": self?.lockWidgets?.preview()
+                case "touchbar": self?.touchBar?.present()
+                case "touchbar-close": self?.touchBar?.minimize()
+                case "touchbar-dismiss": self?.touchBar?.dismiss()
                 case "cleaner": self?.showMain(pane: .cleaner)
                 case "home": self?.showMain(pane: .home)
                 case let c? where c.hasPrefix("notch:"):
@@ -185,6 +194,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             actions.openLauncher = { [weak self] in self?.launcher.show() }
             actions.openClipboard = { [weak self] in self?.launcher.toggleClipboard() }
             actions.openNotch = { [weak self] in self?.notch.open() }
+            actions.showTouchBar = { [weak self] in self?.touchBar?.present() }
             actions.enableCleanerReminders = { [weak self] in self?.cleaner.requestNotifications() }
             let root = SettingsView(player: player, battery: battery, cleaner: cleaner.model, actions: actions)
             let w = NSWindow(contentViewController: NSHostingController(rootView: root))
