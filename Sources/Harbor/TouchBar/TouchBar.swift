@@ -144,142 +144,238 @@ struct HarborTouchBar: View {
     let close: () -> Void
 
     var body: some View {
+        let meeting = settings.notchShowCalendar ? cal.soon.flatMap { $0.meeting != nil ? $0 : nil } : nil
         HStack(spacing: 6) {
-            if settings.notchShowCalendar, let m = cal.soon, m.meeting != nil {
-                Button { cal.join(m) } label: {
-                    Label("Join", systemImage: "video.fill").font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white).frame(height: 30).padding(.horizontal, 10)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(Color.green))
-                }
-                .buttonStyle(.plain)
-                divider
-            }
-            if settings.touchBarMusic && player.hasTrack { music; divider }
-            if settings.touchBarKeepAwake && settings.keepAwakeEnabled { keepAwake; divider }
-            if settings.touchBarStats { statsView; divider }
+            if let m = meeting { join(m) }
+            if settings.touchBarMusic && player.hasTrack { music }
+            if settings.touchBarKeepAwake && settings.keepAwakeEnabled { keepAwake }
+            // A call's Join button needs the room; stats come back after.
+            if settings.touchBarStats && meeting == nil { statsView }
             if settings.touchBarShortcuts { shortcuts }
         }
         .frame(height: 30)
-        .padding(.horizontal, 2)
         .fixedSize()
+        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: awake.isOn)
+        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: player.hasTrack)
     }
 
-    private var divider: some View {
-        Rectangle().fill(Color.white.opacity(0.15)).frame(width: 1, height: 18)
+    // MARK: Join
+
+    private func join(_ m: CalEvent) -> some View {
+        Button { cal.join(m) } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "video.fill").font(.system(size: 12, weight: .bold))
+                VStack(alignment: .leading, spacing: -1) {
+                    Text("Join").font(.system(size: 11, weight: .bold))
+                    Text(m.service ?? "Call").font(.system(size: 8.5, weight: .medium)).opacity(0.8)
+                }
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .island(LinearGradient(colors: [Color(red: 0.2, green: 0.8, blue: 0.4), Color(red: 0.1, green: 0.6, blue: 0.3)],
+                                   startPoint: .top, endPoint: .bottom))
+        }
+        .buttonStyle(Press())
     }
 
-    // Player: artwork, title, controls.
+    // MARK: Music
+
     private var music: some View {
-        HStack(spacing: 6) {
+        let tint = ArtworkColor.of(player.artwork) ?? Color(white: 0.35)
+        return HStack(spacing: 6) {
             Group {
                 if let art = player.artwork {
                     Image(nsImage: art).resizable().aspectRatio(contentMode: .fill)
                 } else {
-                    Image(systemName: "music.note").font(.system(size: 12)).foregroundStyle(.white.opacity(0.7))
+                    Image(systemName: "music.note").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
                 }
             }
-            .frame(width: 26, height: 26).background(Color.white.opacity(0.1)).clipShape(RoundedRectangle(cornerRadius: 5))
-            VStack(alignment: .leading, spacing: 0) {
+            .frame(width: 24, height: 24)
+            .background(Color.white.opacity(0.12))
+            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+            VStack(alignment: .leading, spacing: -1) {
                 Text(player.title).font(.system(size: 11, weight: .semibold)).lineLimit(1)
-                if !player.artist.isEmpty {
-                    Text(player.artist).font(.system(size: 9)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                Text(player.artist.isEmpty ? (player.player ?? "") : player.artist)
+                    .font(.system(size: 9, weight: .medium)).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
+            }
+            .frame(width: 88, alignment: .leading)
+            HStack(spacing: 0) {
+                Glyph(symbol: "backward.fill", size: 11) { player.send("previous track") }
+                Glyph(symbol: player.isBrowser ? "playpause.fill" : (player.isPlaying ? "pause.fill" : "play.fill"), size: 15, width: 32) {
+                    player.send("playpause")
                 }
+                Glyph(symbol: "forward.fill", size: 11) { player.send("next track") }
             }
-            .frame(width: 92, alignment: .leading)
-            BarButton(symbol: "backward.fill") { player.send("previous track") }
-            BarButton(symbol: player.isBrowser ? "playpause.fill" : (player.isPlaying ? "pause.fill" : "play.fill"), width: 38) {
-                player.send("playpause")
-            }
-            BarButton(symbol: "forward.fill") { player.send("next track") }
         }
         .foregroundStyle(.white)
+        .padding(.leading, 3).padding(.trailing, 2)
+        .island(LinearGradient(colors: [tint.opacity(0.85), tint.opacity(0.45)], startPoint: .leading, endPoint: .trailing))
+        .overlay(alignment: .bottom) {
+            if !player.isBrowser && player.duration > 0 {
+                TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                    GeometryReader { g in
+                        Capsule().fill(Color.white.opacity(0.85))
+                            .frame(width: max(2, g.size.width * min(1, player.elapsed(at: ctx.date) / player.duration)), height: 2)
+                    }
+                    .frame(height: 2)
+                    .padding(.horizontal, 8)
+                }
+                .padding(.bottom, 1)
+            }
+        }
     }
 
-    // Keep Awake: cup toggles it, chips pick how long.
+    // MARK: Keep Awake
+
     private var keepAwake: some View {
-        HStack(spacing: 4) {
-            BarButton(symbol: awake.isOn ? "cup.and.heat.waves.fill" : "cup.and.saucer",
-                      tint: awake.isOn ? .orange : nil) { awake.toggle() }
-            if awake.isOn && awake.until != .distantFuture {
+        let on = awake.isOn
+        return HStack(spacing: 2) {
+            Glyph(symbol: on ? "cup.and.heat.waves.fill" : "cup.and.saucer", size: 13, width: 30) { awake.toggle() }
+                .symbolEffect(.pulse, options: .repeating, isActive: on)
+            if on && awake.until != .distantFuture {
                 TimelineView(.periodic(from: .now, by: 15)) { _ in
-                    Text(short(awake.remaining))
-                        .font(.system(size: 11, weight: .semibold)).monospacedDigit().foregroundStyle(.orange)
-                        .frame(minWidth: 34)
+                    Text(short(awake.remaining)).font(.system(size: 11, weight: .bold)).monospacedDigit()
+                        .frame(minWidth: 32)
                 }
             }
-            ForEach([("1h", 3600.0), ("2h", 7200.0)], id: \.0) { c in
-                BarChip(label: c.0, lit: awake.isOn && awake.picked == c.1) { awake.start(c.1) }
+            ForEach([("1h", 3600.0 as TimeInterval?), ("2h", 7200), ("∞", nil)], id: \.0) { c in
+                let lit = on && awake.picked == c.1
+                Button { awake.start(c.1) } label: {
+                    Text(c.0).font(.system(size: 10.5, weight: .bold))
+                        .foregroundStyle(lit ? Color.orange : Color.white.opacity(on ? 0.95 : 0.8))
+                        .frame(width: 26, height: 20)
+                        .background(Capsule().fill(lit ? Color.white : Color.white.opacity(on ? 0.18 : 0.1)))
+                }
+                .buttonStyle(Press())
             }
-            BarChip(label: "∞", lit: awake.isOn && awake.picked == nil) { awake.start(nil) }
         }
+        .foregroundStyle(.white)
+        .padding(.trailing, 5)
+        .island(on ? LinearGradient(colors: [Color(red: 1, green: 0.62, blue: 0.2), Color(red: 0.85, green: 0.38, blue: 0.1)],
+                                    startPoint: .top, endPoint: .bottom)
+                   : LinearGradient(colors: [Color.white.opacity(0.14), Color.white.opacity(0.09)], startPoint: .top, endPoint: .bottom))
     }
 
     private func short(_ s: String) -> String {
         s.replacingOccurrences(of: " left", with: "").replacingOccurrences(of: " min", with: "m").replacingOccurrences(of: " h", with: "h")
     }
 
-    // CPU and memory, stacked, with little bars.
+    // MARK: Stats
+
     private var statsView: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            meter("CPU", stats.cpu, .green)
-            meter("RAM", stats.memoryTotal > 0 ? Double(stats.memoryUsed) / Double(stats.memoryTotal) : 0, .blue)
+        HStack(spacing: 10) {
+            ring("CPU", stats.cpu, [.mint, .green])
+            ring("RAM", stats.memoryTotal > 0 ? Double(stats.memoryUsed) / Double(stats.memoryTotal) : 0, [.cyan, .blue])
         }
-        .frame(width: 84, alignment: .leading)
+        .padding(.horizontal, 9)
+        .island(LinearGradient(colors: [Color.white.opacity(0.14), Color.white.opacity(0.09)], startPoint: .top, endPoint: .bottom))
     }
 
-    private func meter(_ name: String, _ value: Double, _ color: Color) -> some View {
-        HStack(spacing: 4) {
-            Text(name).font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.55)).frame(width: 22, alignment: .leading)
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.15))
-                Capsule().fill(value > 0.85 ? Color.red : color).frame(width: max(3, 28 * min(1, value)))
+    private func ring(_ name: String, _ value: Double, _ colors: [Color]) -> some View {
+        let v = min(1, max(0, value))
+        let hot = v > 0.85
+        return HStack(spacing: 5) {
+            ZStack {
+                Circle().stroke(Color.white.opacity(0.15), lineWidth: 3)
+                Circle().trim(from: 0, to: max(0.02, v))
+                    .stroke(hot ? AnyShapeStyle(Color.red) : AnyShapeStyle(AngularGradient(colors: colors, center: .center)),
+                            style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
             }
-            .frame(width: 28, height: 3)
-            Text("\(Int((value * 100).rounded()))%").font(.system(size: 10, weight: .semibold)).monospacedDigit()
-                .foregroundStyle(.white).frame(width: 28, alignment: .trailing)
+            .frame(width: 17, height: 17)
+            .animation(.easeOut(duration: 0.6), value: v)
+            VStack(alignment: .leading, spacing: -2) {
+                Text(name).font(.system(size: 7.5, weight: .heavy)).foregroundStyle(.white.opacity(0.5))
+                Text("\(Int((v * 100).rounded()))%").font(.system(size: 11, weight: .bold)).monospacedDigit()
+                    .foregroundStyle(hot ? .red : .white)
+            }
+            .frame(width: 30, alignment: .leading)
         }
     }
+
+    // MARK: Shortcuts
 
     private var shortcuts: some View {
-        HStack(spacing: 4) {
-            if settings.clipboardEnabled { BarButton(symbol: "doc.on.clipboard") { actions.clipboard() } }
-            if settings.launcherEnabled { BarButton(symbol: "square.grid.3x3.fill") { actions.launcher() } }
-            if settings.notchEnabled { BarButton(symbol: "rectangle.topthird.inset.filled") { actions.notch() } }
+        HStack(spacing: 0) {
+            if settings.clipboardEnabled {
+                Glyph(symbol: "doc.on.clipboard.fill", size: 12, width: 32, tint: .teal) { actions.clipboard() }
+            }
+            if settings.launcherEnabled {
+                Glyph(symbol: "square.grid.3x3.fill", size: 12, width: 32, tint: .orange) { actions.launcher() }
+            }
+            if settings.notchEnabled {
+                Glyph(symbol: "capsule.fill", size: 11, width: 32, tint: .white) { actions.notch() }
+            }
         }
+        .padding(.horizontal, 2)
+        .island(LinearGradient(colors: [Color.white.opacity(0.14), Color.white.opacity(0.09)], startPoint: .top, endPoint: .bottom))
     }
 }
 
-private struct BarButton: View {
+// MARK: - Pieces
+
+private extension View {
+    /// A rounded group on the Touch Bar, with a faint top highlight.
+    func island<S: ShapeStyle>(_ fill: S) -> some View {
+        frame(height: 30)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(fill))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(LinearGradient(colors: [Color.white.opacity(0.22), Color.white.opacity(0.02)],
+                                             startPoint: .top, endPoint: .bottom), lineWidth: 0.5))
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}
+
+/// A borderless symbol button inside an island.
+private struct Glyph: View {
     let symbol: String
-    var width: CGFloat = 30
+    var size: CGFloat = 12
+    var width: CGFloat = 26
     var tint: Color?
-    var plain = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: size, weight: .semibold))
                 .foregroundStyle(tint ?? .white)
                 .frame(width: width, height: 30)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(plain ? 0 : (tint == nil ? 0.16 : 0.22))))
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(Press())
     }
 }
 
-private struct BarChip: View {
-    let label: String
-    let lit: Bool
-    let action: () -> Void
+/// Dims and shrinks a little while a finger is down.
+private struct Press: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .scaleEffect(configuration.isPressed ? 0.92 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
 
-    var body: some View {
-        Button(action: action) {
-            Text(label).font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(lit ? Color.black : Color.white)
-                .frame(width: 26, height: 30)
-                .background(RoundedRectangle(cornerRadius: 6).fill(lit ? Color.orange : Color.white.opacity(0.16)))
-        }
-        .buttonStyle(.plain)
+/// The average color of the album art, kept saturated enough to tint the music island.
+@MainActor
+enum ArtworkColor {
+    private static var cache: (ObjectIdentifier, Color)?
+
+    static func of(_ image: NSImage?) -> Color? {
+        guard let image else { return nil }
+        if let c = cache, c.0 == ObjectIdentifier(image) { return c.1 }
+        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        // Shrink to 1×1 pixel: that's the average.
+        var px = [UInt8](repeating: 0, count: 4)
+        guard let ctx = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .medium
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        let ns = NSColor(red: CGFloat(px[0]) / 255, green: CGFloat(px[1]) / 255, blue: CGFloat(px[2]) / 255, alpha: 1)
+        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        ns.usingColorSpace(.deviceRGB)?.getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+        let color = Color(hue: Double(h), saturation: Double(min(1, max(0.35, s * 1.3))), brightness: Double(min(0.62, max(0.38, b))))
+        cache = (ObjectIdentifier(image), color)
+        return color
     }
 }
