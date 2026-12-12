@@ -92,6 +92,7 @@ struct NotchRootView: View {
             case .clipboard: settings.notchShowClipboard
             case .timer: settings.notchShowTimer
             case .stats: settings.notchShowStats
+            case .ports: settings.notchShowPorts
             }
         }
     }
@@ -134,6 +135,7 @@ struct NotchRootView: View {
                 case .clipboard: ClipboardTab(clipboard: clipboard)
                 case .timer: TimerTab(timer: timer)
                 case .stats: StatsTab()
+                case .ports: PortsTab()
                 }
             }
             .padding(.horizontal, 22)

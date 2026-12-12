@@ -109,6 +109,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case "switcher": self?.switcher.present()
                 case "dump-media": self?.player.dumpBrowsers()
                 case "dump-calendar": CalendarService.shared.dump()
+                case "dump-ports":
+                    Task.detached {
+                        let out = PortScanner.scan().map { s in
+                            "\(s.isApp ? "app" : "dev") pid \(s.pid) \(s.name) ports \(s.ports) project \(s.project ?? "-")"
+                        }.joined(separator: "\n")
+                        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Harbor-ports.txt")
+                        try? out.write(to: url, atomically: true, encoding: .utf8)
+                    }
+                case let c? where c.hasPrefix("kill-port-pid:"):
+                    if let pid = pid_t(c.dropFirst(14)), let s = PortScanner.scan().first(where: { $0.pid == pid }) {
+                        PortScanner.shared.kill(s)
+                    }
                 case let c? where c.hasPrefix("fake-screenshot:"):
                     self?.screenshots.simulate([URL(fileURLWithPath: String(c.dropFirst(16)))])
                 case let c? where c.hasPrefix("demo-title:"):

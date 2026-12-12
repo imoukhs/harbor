@@ -287,6 +287,7 @@ struct SettingsView: View {
             Toggle("Clipboard history", isOn: $settings.notchShowClipboard)
             Toggle("Timer", isOn: $settings.notchShowTimer)
             Toggle("System stats (CPU, memory, network)", isOn: $settings.notchShowStats)
+            Toggle("Local servers (ports in use, with Open and Stop)", isOn: $settings.notchShowPorts)
             Toggle("Calendar", isOn: $settings.notchShowCalendar)
         }
         .disabled(!settings.notchEnabled)

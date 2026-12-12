@@ -63,6 +63,7 @@ final class AppSettings: ObservableObject {
     @Published var notchShowClipboard: Bool { didSet { save(notchShowClipboard, "notchShowClipboard") } }
     @Published var notchShowTimer: Bool { didSet { save(notchShowTimer, "notchShowTimer") } }
     @Published var notchShowStats: Bool { didSet { save(notchShowStats, "notchShowStats") } }
+    @Published var notchShowPorts: Bool { didSet { save(notchShowPorts, "notchShowPorts") } }
     @Published var notchShowCalendar: Bool { didSet { save(notchShowCalendar, "notchShowCalendar") } }
     @Published var notchShowMeetings: Bool { didSet { save(notchShowMeetings, "notchShowMeetings") } }
     @Published var calendarPopOpen: Bool { didSet { save(calendarPopOpen, "calendarPopOpen") } }
@@ -147,6 +148,7 @@ final class AppSettings: ObservableObject {
         notchShowClipboard = Self.get("notchShowClipboard", true)
         notchShowTimer = Self.get("notchShowTimer", true)
         notchShowStats = Self.get("notchShowStats", true)
+        notchShowPorts = Self.get("notchShowPorts", true)
         notchShowCalendar = Self.get("notchShowCalendar", true)
         notchShowMeetings = Self.get("notchShowMeetings", true)
         calendarPopOpen = Self.get("calendarPopOpen", true)

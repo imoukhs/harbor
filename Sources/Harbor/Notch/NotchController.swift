@@ -3,7 +3,7 @@ import Combine
 import SwiftUI
 
 enum NotchTab: String, CaseIterable {
-    case home, calendar, lyrics, shelf, clipboard, timer, stats
+    case home, calendar, lyrics, shelf, clipboard, timer, stats, ports
     var symbol: String {
         switch self {
         case .home: "house.fill"
@@ -13,6 +13,7 @@ enum NotchTab: String, CaseIterable {
         case .clipboard: "doc.on.clipboard.fill"
         case .timer: "timer"
         case .stats: "gauge.with.dots.needle.33percent"
+        case .ports: "point.3.connected.trianglepath.dotted"
         }
     }
 }
