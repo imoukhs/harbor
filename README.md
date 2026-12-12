@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>One home for the Mac upgrades you actually use.</b><br>
-  A notch island, Dock window previews, a ⌘Tab window switcher, a Launchpad-style launcher and a Mac cleaner, all in one small native app.
+  A notch island with your calendar, Dock window previews, a ⌘Tab window switcher, a Launchpad-style launcher, a Mac cleaner and a Touch Bar, all in one small native app.
 </p>
 
 <p align="center">
@@ -58,6 +58,7 @@ On first launch, allow these in **System Settings → Privacy & Security**. Harb
 | **Screen Recording** | Live window thumbnails in the switcher and Dock previews |
 | **Automation** (asked per app) | Reading what's playing in Spotify, Music and your browser |
 | **Full Disk Access** (optional) | Measuring and emptying the Trash in the cleaner |
+| **Calendars** (optional) | Your events and Join buttons in the notch |
 
 ---
 
@@ -67,11 +68,39 @@ On first launch, allow these in **System Settings → Privacy & Security**. Harb
 <img src="docs/screenshots/notch.png" width="600" alt="Notch island">
 
 - Hover the notch for now playing, the calendar, battery, a file shelf, clipboard history, a timer and **live CPU, memory and network** with the busiest apps.
+- Shows whatever is actually playing: if a YouTube video and a Spotify song are both open, the one making sound wins.
 - Music and video from **Spotify, Apple Music, YouTube, Netflix, Crunchyroll, Twitch, SoundCloud** and more. Browser tabs in **Arc, Dia, Chrome, Safari, Brave and Edge** are detected, with the platform shown as a badge and artwork when available.
 - **Synced lyrics** for Spotify and Apple Music, in their own tab or as a single line under the closed notch.
 - Hides itself when you watch something in full screen.
 - **Lock screen widgets** under the clock: now playing with play, pause and skip, weather, battery, and AirPods or Bluetooth battery.
-- A cup button for **Keep Awake**, which stops your Mac from sleeping (like `caffeinate`) for a set time or until you turn it off.
+- A cup button for **Keep Awake** (right-click it to choose how long).
+
+### 📅 Calendar
+<img src="docs/screenshots/calendar.png" width="640" alt="Calendar tab in the notch">
+
+- A **Calendar tab** in the notch: the next 7 days, each day's events, and how long until each one starts.
+- A green **Join** button for **Google Meet, Zoom, Teams, Webex and FaceTime** links.
+- The notch **opens a minute before a call** with a Join link, and the closed notch counts down to it.
+- Works with every calendar in the Calendar app: iCloud, **Google**, Outlook and Exchange. Add Google from Harbor's Settings → Notch → Calendar (it opens Internet Accounts for you).
+
+### ☕️ Keep Awake
+<img src="docs/screenshots/keep-awake.png" width="640" alt="Keep Awake">
+
+- Stops your Mac from sleeping (like `caffeinate`) for 15 minutes up to 5 hours, or until you turn it off.
+- A ring shows the time left; add 30 minutes with one click. Stops by itself when the battery gets low.
+- In Settings → General, the menu bar icon, the notch and the Touch Bar.
+
+### 🎛 Touch Bar
+<img src="docs/screenshots/touchbar.png" width="560" alt="Harbor on the Touch Bar">
+
+For MacBook Pros with a Touch Bar (2016–2022). Tap the Harbor icon in the Control Strip to open Harbor's bar over any app:
+- the song or video that's playing, tinted with its artwork, with back, play/pause and next
+- Keep Awake with 1h, 2h and ∞
+- live CPU and memory rings
+- clipboard, launcher and notch shortcuts
+- a **Join** button when a meeting is starting
+
+Tap × to go back to your usual Touch Bar. Each part can be switched off in Settings.
 
 ### 🪟 Dock previews
 Hover an app in the Dock to see live previews of its windows. Click one to jump to it, or close and minimize from the preview. Windows on other desktops are included.
@@ -104,10 +133,10 @@ Hover an app in the Dock to see live previews of its windows. Click one to jump 
 
 ### 🗑 Uninstall Apps and Large Files
 - **Uninstall Apps** lists your apps with their size and when you last opened them. Filter by unused, large or running, and sort by size or least used. Harbor finds the settings, caches and data each app left in your Library and moves everything to the Trash.
-- **Large Files** finds files over 50 MB in your home folder and identical copies of the same file, with filters by kind and by how long since you opened them.
+- **Large Files** finds files over 50 MB in your home folder and identical copies of the same file, with filters by kind and by how long since you opened them. **Delete All Duplicates** keeps the oldest copy of each file and moves the rest to the Trash in one click.
 
 ### ⚙️ Settings for everything
-<img src="docs/screenshots/settings-notch.png" width="820" alt="Settings">
+<img src="docs/screenshots/settings-general.png" width="820" alt="Settings: switch any feature on or off">
 
 Every feature has an on/off switch in General, and switched-off features disappear from the sidebar, Home and menus. Everything can be tuned too: hover delays, preview sizes, switcher columns, launcher grid, glass style, excluded apps and more.
 
