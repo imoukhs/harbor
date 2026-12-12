@@ -507,6 +507,37 @@ struct ShelfTab: View {
     }
 }
 
+/// A real thumbnail for images (screenshots), the file's icon for everything else.
+private struct ShelfThumb: View {
+    let url: URL
+    @State private var thumb: NSImage?
+
+    var body: some View {
+        Group {
+            if let thumb {
+                Image(nsImage: thumb).resizable().aspectRatio(contentMode: .fill)
+                    .frame(width: 72, height: 54)
+                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(.white.opacity(0.18)))
+            } else {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 54, height: 54)
+            }
+        }
+        .frame(height: 54)
+        .task(id: url) {
+            let u = url
+            thumb = await Task.detached { () -> NSImage? in
+                let opts = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                            kCGImageSourceThumbnailMaxPixelSize: 220,
+                            kCGImageSourceCreateThumbnailWithTransform: true] as CFDictionary
+                guard let src = CGImageSourceCreateWithURL(u as CFURL, nil),
+                      let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts) else { return nil }
+                return NSImage(cgImage: cg, size: .zero)
+            }.value
+        }
+    }
+}
+
 private struct ShelfItem: View {
     @ObservedObject var shelf: Shelf
     let url: URL
@@ -514,7 +545,7 @@ private struct ShelfItem: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 54, height: 54)
+            ShelfThumb(url: url)
             Text(url.lastPathComponent)
                 .font(.system(size: 10.5, weight: .medium)).lineLimit(2).multilineTextAlignment(.center)
                 .frame(width: 78)

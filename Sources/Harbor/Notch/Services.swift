@@ -525,6 +525,49 @@ final class Shelf: ObservableObject {
     private func save() { UserDefaults.standard.set(files.map(\.path), forKey: key) }
 }
 
+// MARK: - Screenshots
+
+/// Spots new screenshots and screen recordings wherever macOS saves them (Desktop, Documents, a custom folder),
+/// using the kMDItemIsScreenCapture tag macOS puts on each one. Only files made after Harbor started count.
+@MainActor
+final class ScreenshotWatcher {
+    var onNew: (([URL]) -> Void)?
+    private var query: NSMetadataQuery?
+    private var seen = Set<String>()
+
+    func setEnabled(_ on: Bool) { on ? start() : stop() }
+
+    private func start() {
+        guard query == nil else { return }
+        let q = NSMetadataQuery()
+        q.predicate = NSPredicate(format: "kMDItemIsScreenCapture == 1 AND kMDItemFSCreationDate >= %@", Date() as NSDate)
+        q.searchScopes = [NSMetadataQueryUserHomeScope]
+        NotificationCenter.default.addObserver(self, selector: #selector(updated(_:)),
+                                               name: .NSMetadataQueryDidUpdate, object: q)
+        q.start()
+        query = q
+    }
+
+    private func stop() {
+        guard let q = query else { return }
+        q.stop()
+        NotificationCenter.default.removeObserver(self, name: .NSMetadataQueryDidUpdate, object: q)
+        query = nil
+    }
+
+    @objc private func updated(_ note: Notification) {
+        let added = (note.userInfo?[NSMetadataQueryUpdateAddedItemsKey] as? [NSMetadataItem]) ?? []
+        let urls = added.compactMap { $0.value(forAttribute: NSMetadataItemPathKey) as? String }
+            .filter { !seen.contains($0) && !($0 as NSString).lastPathComponent.hasPrefix(".")
+                      && FileManager.default.fileExists(atPath: $0) }
+        seen.formUnion(urls)
+        if !urls.isEmpty { onNew?(urls.map { URL(fileURLWithPath: $0) }) }
+    }
+
+    /// Dev: pretend these files were just captured.
+    func simulate(_ urls: [URL]) { onNew?(urls) }
+}
+
 // MARK: - Timer
 
 @MainActor

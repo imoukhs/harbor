@@ -66,6 +66,8 @@ final class AppSettings: ObservableObject {
     @Published var notchShowCalendar: Bool { didSet { save(notchShowCalendar, "notchShowCalendar") } }
     @Published var notchShowMeetings: Bool { didSet { save(notchShowMeetings, "notchShowMeetings") } }
     @Published var calendarPopOpen: Bool { didSet { save(calendarPopOpen, "calendarPopOpen") } }
+    @Published var shelfScreenshots: Bool { didSet { save(shelfScreenshots, "shelfScreenshots") } }
+    @Published var shelfScreenshotsOpen: Bool { didSet { save(shelfScreenshotsOpen, "shelfScreenshotsOpen") } }
     @Published var calendarHidden: [String] { didSet { save(calendarHidden, "calendarHidden") } }
     @Published var lyricsEnabled: Bool { didSet { save(lyricsEnabled, "lyricsEnabled") } }
     @Published var lyricsInClosedNotch: Bool { didSet { save(lyricsInClosedNotch, "lyricsInClosedNotch") } }
@@ -148,6 +150,8 @@ final class AppSettings: ObservableObject {
         notchShowCalendar = Self.get("notchShowCalendar", true)
         notchShowMeetings = Self.get("notchShowMeetings", true)
         calendarPopOpen = Self.get("calendarPopOpen", true)
+        shelfScreenshots = Self.get("shelfScreenshots", true)
+        shelfScreenshotsOpen = Self.get("shelfScreenshotsOpen", true)
         calendarHidden = Self.get("calendarHidden", [String]())
         lyricsEnabled = Self.get("lyricsEnabled", true)
         lyricsInClosedNotch = Self.get("lyricsInClosedNotch", true)

@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let timer = NotchTimer()
     private let clipboard = ClipboardHistory.shared
     private let shelf = Shelf()
+    private let screenshots = ScreenshotWatcher()
 
     private var notch: NotchController!
     private let dock = DockPreviewController()
@@ -58,6 +59,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             clipboard: { [weak self] in self?.launcher.toggleClipboard() },
             launcher: { [weak self] in self?.launcher.toggle() },
             notch: { [weak self] in self?.notch.open() }))
+        screenshots.onNew = { [weak self] urls in
+            guard let self else { return }
+            withAnimation { self.shelf.add(urls) }
+            if self.settings.shelfScreenshotsOpen { self.notch.open(tab: .shelf, autoClose: 5) }
+        }
+        settings.$notchEnabled.combineLatest(settings.$notchShowShelf, settings.$shelfScreenshots)
+            .sink { [weak self] a, b, c in self?.screenshots.setEnabled(a && b && c) }.store(in: &bag)
         settings.$touchBarEnabled.sink { [weak self] on in self?.touchBar?.setEnabled(on) }.store(in: &bag)
 
         hotCorner = HotCornerWatcher { [weak self] in
@@ -101,6 +109,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case "switcher": self?.switcher.present()
                 case "dump-media": self?.player.dumpBrowsers()
                 case "dump-calendar": CalendarService.shared.dump()
+                case let c? where c.hasPrefix("fake-screenshot:"):
+                    self?.screenshots.simulate([URL(fileURLWithPath: String(c.dropFirst(16)))])
                 case let c? where c.hasPrefix("demo-title:"):
                     // Dev: shows a sample title for 15 seconds (to check scrolling), then goes back to live.
                     guard let p = self?.player else { break }

@@ -279,6 +279,11 @@ struct SettingsView: View {
         }
         Section("Tabs") {
             Toggle("File shelf", isOn: $settings.notchShowShelf)
+            if settings.notchShowShelf {
+                Toggle("Put new screenshots on the shelf", isOn: $settings.shelfScreenshots).padding(.leading, 16)
+                Toggle("Open the notch when one is taken", isOn: $settings.shelfScreenshotsOpen).padding(.leading, 16)
+                    .disabled(!settings.shelfScreenshots)
+            }
             Toggle("Clipboard history", isOn: $settings.notchShowClipboard)
             Toggle("Timer", isOn: $settings.notchShowTimer)
             Toggle("System stats (CPU, memory, network)", isOn: $settings.notchShowStats)
