@@ -1,0 +1,10 @@
+# Dev helpers
+
+Build them once:
+
+    swiftc -o /tmp/harbor-post scripts/dev/post.swift
+    swiftc -o /tmp/harbor-wid scripts/dev/window-id.swift
+
+- `harbor-post <command>` sends a command to the running app (see the `local.harbor.command` handler in `App/HarborApp.swift`): `launcher`, `clipboard`, `keep-awake`, `notch:<tab>`, `settings:<pane>`, `lock-preview`, `touchbar`, `touchbar-close`, `touchbar-dismiss`, `dump-media`, `dump-leftovers:<bundle id>`.
+- `harbor-wid` prints the main window's id, for `screencapture -x -o -l <id> out.png`.
+- `screencapture -b -x out.png` captures the Touch Bar.
