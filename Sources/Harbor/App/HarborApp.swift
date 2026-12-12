@@ -157,6 +157,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                        let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
                         try? png.write(to: URL(fileURLWithPath: path))
                     }
+                case let c? where c.hasPrefix("snapshot-toggles:"):
+                    // Dev: draws the Toggles tab offscreen to a PNG.
+                    QuickToggles.shared.refresh()
+                    let r = ImageRenderer(content: TogglesTab().frame(width: 600, height: 110).padding(20)
+                        .background(Color.black).environment(\.colorScheme, .dark))
+                    r.scale = 2
+                    if let img = r.nsImage, let tiff = img.tiffRepresentation,
+                       let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+                        try? png.write(to: URL(fileURLWithPath: String(c.dropFirst(17))))
+                    }
+                case "dump-toggles":
+                    let t = QuickToggles.shared
+                    t.refresh()
+                    let out = "dark \(t.darkMode) nightShift \(t.nightShiftAvailable ? "\(t.nightShift)" : "n/a") mic muted \(t.micMuted) headphones \(t.headphones.map { "connected \($0.connected)" } ?? "none") desktopHidden \(t.desktopHidden) hiddenFiles \(t.hiddenFiles)"
+                    try? out.write(to: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Harbor-toggles.txt"), atomically: true, encoding: .utf8)
+                case "toggle-mic": QuickToggles.shared.toggleMic()
+                case "toggle-nightshift": QuickToggles.shared.toggleNightShift()
                 case let c? where c.hasPrefix("settings:"):
                     self?.showMain(pane: SettingsPane(rawValue: String(c.dropFirst(9))) ?? .general)
                 default: break

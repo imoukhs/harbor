@@ -86,6 +86,7 @@ struct NotchRootView: View {
         NotchTab.allCases.filter {
             switch $0 {
             case .home: true
+            case .toggles: settings.notchShowToggles
             case .calendar: settings.notchShowCalendar
             case .lyrics: settings.lyricsEnabled
             case .shelf: settings.notchShowShelf
@@ -129,6 +130,7 @@ struct NotchRootView: View {
             Group {
                 switch model.tab {
                 case .home: HomeTab(player: player, battery: battery)
+                case .toggles: TogglesTab()
                 case .calendar: CalendarTab()
                 case .lyrics: LyricsTab(player: player, lyrics: player.lyrics)
                 case .shelf: ShelfTab(shelf: shelf, targeted: model.dropTargeted)

@@ -3,10 +3,11 @@ import Combine
 import SwiftUI
 
 enum NotchTab: String, CaseIterable {
-    case home, calendar, lyrics, shelf, clipboard, timer, stats, ports
+    case home, toggles, calendar, lyrics, shelf, clipboard, timer, stats, ports
     var symbol: String {
         switch self {
         case .home: "house.fill"
+        case .toggles: "switch.2"
         case .calendar: "calendar"
         case .lyrics: "quote.bubble.fill"
         case .shelf: "tray.full.fill"

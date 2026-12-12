@@ -278,6 +278,7 @@ struct SettingsView: View {
             Note("Timers always show while they are running.")
         }
         Section("Tabs") {
+            Toggle("Quick toggles (dark mode, mic, AirPods, Finder…)", isOn: $settings.notchShowToggles)
             Toggle("File shelf", isOn: $settings.notchShowShelf)
             if settings.notchShowShelf {
                 Toggle("Put new screenshots on the shelf", isOn: $settings.shelfScreenshots).padding(.leading, 16)

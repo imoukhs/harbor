@@ -22,6 +22,8 @@
 	<string>14.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Harbor connects and disconnects your AirPods and other headphones from the notch.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Harbor reads what's playing in Music and Spotify so it can show it in the notch.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
