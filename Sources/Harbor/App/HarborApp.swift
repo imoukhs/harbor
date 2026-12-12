@@ -100,6 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case "settings": self?.showSettings()
                 case "switcher": self?.switcher.present()
                 case "dump-media": self?.player.dumpBrowsers()
+                case "dump-calendar": CalendarService.shared.dump()
                 case let c? where c.hasPrefix("dump-leftovers:"): AppUninstaller.dump(bundleID: String(c.dropFirst(15)))
                 case "lock-preview": self?.lockWidgets?.preview()
                 case "touchbar": self?.touchBar?.present()

@@ -75,8 +75,10 @@ final class NowPlaying: ObservableObject {
 
     /// Writes what each browser reports to ~/Library/Logs/Harbor-media.txt (for troubleshooting).
     func dumpBrowsers() {
-        var out = ""
+        var out = "Accessibility trusted: \(AXIsProcessTrusted())\n"
         for app in NSWorkspace.shared.runningApplications where Browsers.all.contains(app.bundleIdentifier ?? "") {
+            out += "== \(app.localizedName ?? "") windows: \(AX.elements(AX.app(app.processIdentifier), "AXWindows").count)\n"
+            for t in Browsers.tabs(bundleID: app.bundleIdentifier ?? "") { out += "  script: \(t.active ? "*" : " ") \(t.url) | \(t.title)\n" }
             out += "== \(app.localizedName ?? "") (Accessibility)\n"
             for t in Browsers.axTabs(pid: app.processIdentifier) { out += "\(t.active ? "*" : " ") \(t.url) | \(t.title)\n" }
         }
@@ -150,11 +152,59 @@ final class NowPlaying: ObservableObject {
                 }
                 if tab == nil { tab = kept }
             }
-            let paused = found.first
-            Task { @MainActor in
-                if let tab { self?.applyBrowser(tab) } else { self?.apply(paused) }
+            // Which browsers are actually making sound right now.
+            let audible = AudioActivity.audibleApps()
+            if tab == nil, let b = browsers.first(where: { audible.contains($0) }) {
+                // Sound from a browser with no video in front: a video playing in a background tab.
+                let tabs = Browsers.tabs(bundleID: b)
+                if let t = tabs.first(where: { $0.url == shown }) ?? tabs.last(where: { MediaPlatform.site(for: $0.url) != nil }) {
+                    tab = BrowserMedia(bundleID: b, url: t.url, title: t.title)
+                }
             }
+            let app = found.first
+            let tabPlaying = tab.map { audible.contains($0.bundleID) } ?? false
+            Task { @MainActor in self?.choose(app: app, tab: tab, tabPlaying: tabPlaying) }
         }
+    }
+
+    // MARK: Choosing between Spotify/Music and a browser video
+
+    /// When each source last played (or first showed up), and when its current play started.
+    private var lastActive: [String: Date] = [:]
+    private var playStart: [String: Date] = [:]
+
+    private func mark(_ key: String, playing: Bool, firstSeen: Date) {
+        if playing {
+            if playStart[key] == nil { playStart[key] = Date() }
+            lastActive[key] = Date()
+        } else {
+            playStart[key] = nil
+            if lastActive[key] == nil { lastActive[key] = firstSeen }
+        }
+    }
+
+    /// Whatever is making sound wins; if both are, the one that started last; if neither, the one used last.
+    /// A paused song never pushes out a video you just opened, and vice versa.
+    private func choose(app: TrackSnapshot?, tab: BrowserMedia?, tabPlaying: Bool) {
+        let appKey = "app:" + (app?.player ?? "")
+        let tabKey = "tab:" + (tab?.url ?? "")
+        // A paused app track first seen now counts as old; a tab first seen now counts as new.
+        if let app { mark(appKey, playing: app.playing, firstSeen: .distantPast) }
+        if tab != nil { mark(tabKey, playing: tabPlaying, firstSeen: Date()) }
+        let live = Set([app.map { _ in appKey }, tab.map { _ in tabKey }].compactMap { $0 })
+        lastActive = lastActive.filter { live.contains($0.key) }
+        playStart = playStart.filter { live.contains($0.key) }
+
+        guard let tab else { apply(app); return }
+        guard let app else { applyBrowser(tab, playing: tabPlaying); return }
+        let useTab: Bool
+        switch (app.playing, tabPlaying) {
+        case (true, false): useTab = false
+        case (false, true): useTab = true
+        case (true, true): useTab = (playStart[tabKey] ?? .distantPast) > (playStart[appKey] ?? .distantPast)
+        case (false, false): useTab = (lastActive[tabKey] ?? .distantPast) >= (lastActive[appKey] ?? .distantPast)
+        }
+        if useTab { applyBrowser(tab, playing: tabPlaying) } else { apply(app) }
     }
 
     private func apply(_ t: TrackSnapshot?) {
@@ -185,7 +235,7 @@ final class NowPlaying: ObservableObject {
         lyrics.load(title: t.title, artist: t.artist, album: t.album, duration: t.duration)
     }
 
-    private func applyBrowser(_ m: BrowserMedia) {
+    private func applyBrowser(_ m: BrowserMedia, playing: Bool = false) {
         guard let site = MediaPlatform.site(for: m.url) else { apply(nil); return }
         shownURL = m.url
         let app = NSRunningApplication.runningApplications(withBundleIdentifier: m.bundleID).first
@@ -193,7 +243,7 @@ final class NowPlaying: ObservableObject {
         isBrowser = true
         platform = site
         sourceBundleID = m.bundleID
-        isPlaying = false // browsers don't report play state; the closed notch stays quiet
+        isPlaying = playing // from the browser's sound output
         let raw = m.title.replacingOccurrences(of: #"^Space \d+:\s*"#, with: "", options: .regularExpression)
         let cleaned = MediaPlatform.cleanTitle(raw, platform: site)
         // Browsers cut long window titles ("Season 2 Slash…"); the page address often has the full name.
@@ -518,4 +568,56 @@ func formatClock(_ t: Double) -> String {
     let s = Int(t.rounded(.down))
     return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
                      : String(format: "%d:%02d", s / 60, s % 60)
+}
+
+// MARK: - Which apps are making sound
+
+import CoreAudio
+
+/// Asks Core Audio which processes are playing sound right now (macOS 14.2+), mapped to their app
+/// (a browser's sound comes from a helper process, so it's traced back to the browser).
+enum AudioActivity {
+    nonisolated static func audibleApps() -> Set<String> {
+        var addr = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyProcessObjectList,
+                                              mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var size: UInt32 = 0
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        guard AudioObjectGetPropertyDataSize(system, &addr, 0, nil, &size) == noErr, size > 0 else { return [] }
+        var ids = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(system, &addr, 0, nil, &size, &ids) == noErr else { return [] }
+        var out = Set<String>()
+        for id in ids {
+            var running: UInt32 = 0, pid: pid_t = 0
+            guard read(id, kAudioProcessPropertyIsRunningOutput, &running), running != 0,
+                  read(id, kAudioProcessPropertyPID, &pid), pid > 0 else { continue }
+            if let b = appBundleID(for: pid) { out.insert(b) }
+        }
+        return out
+    }
+
+    private static func read<T>(_ id: AudioObjectID, _ sel: AudioObjectPropertySelector, _ value: inout T) -> Bool {
+        var addr = AudioObjectPropertyAddress(mSelector: sel, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var size = UInt32(MemoryLayout<T>.size)
+        return withUnsafeMutablePointer(to: &value) { AudioObjectGetPropertyData(id, &addr, 0, nil, &size, $0) } == noErr
+    }
+
+    private typealias Responsible = @convention(c) (pid_t) -> pid_t
+    private static let responsible: Responsible? = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_get_pid_responsible_for_pid")
+        .map { unsafeBitCast($0, to: Responsible.self) }
+
+    /// The app a process belongs to: itself, the app responsible for it, or its parent.
+    private static func appBundleID(for pid: pid_t) -> String? {
+        var candidates = [pid]
+        if let r = responsible?(pid), r > 0 { candidates.append(r) }
+        var info = proc_bsdinfo()
+        if proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, Int32(MemoryLayout<proc_bsdinfo>.size)) > 0 {
+            candidates.append(pid_t(info.pbi_ppid))
+        }
+        for p in candidates {
+            if let app = NSRunningApplication(processIdentifier: p), app.activationPolicy == .regular, let b = app.bundleIdentifier {
+                return b
+            }
+        }
+        return nil
+    }
 }

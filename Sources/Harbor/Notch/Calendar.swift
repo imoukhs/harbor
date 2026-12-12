@@ -55,7 +55,7 @@ final class CalendarService: ObservableObject {
     @Published private(set) var access: EKAuthorizationStatus = EKEventStore.authorizationStatus(for: .event)
     /// Events from the start of today through the next 7 days.
     @Published private(set) var events: [CalEvent] = []
-    @Published private(set) var calendars: [(id: String, title: String, color: Color)] = []
+    @Published private(set) var calendars: [(id: String, title: String, color: Color, account: String)] = []
     /// A timed meeting starting within 10 minutes, or in its first 5 minutes; shown on the closed notch.
     @Published private(set) var soon: CalEvent?
 
@@ -102,6 +102,29 @@ final class CalendarService: ObservableObject {
         reload()
     }
 
+    /// True when a Google account's calendars are on this Mac.
+    var hasGoogle: Bool {
+        calendars.contains { $0.account.localizedCaseInsensitiveContains("google") || $0.account.contains("@gmail.") }
+    }
+
+    /// Opens System Settings → Internet Accounts, where Google (and Outlook, Yahoo…) accounts are added.
+    /// Calendars turned on there show up in the Calendar app and in Harbor right away.
+    func addAccount() {
+        let urls = ["x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension",
+                    "x-apple.systempreferences:com.apple.preferences.internetaccounts"]
+        for u in urls { if let url = URL(string: u), NSWorkspace.shared.open(url) { return } }
+    }
+
+    /// Dev: access state and accounts (no event details) to ~/Library/Logs/Harbor-calendar.txt.
+    func dump() {
+        reload()
+        var out = "access: \(access.rawValue) granted: \(granted)\n"
+        for c in calendars { out += "\(c.account.isEmpty ? "?" : c.account) › \(c.title)\n" }
+        out += "events this week: \(events.count)\n"
+        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Harbor-calendar.txt")
+        try? out.write(to: url, atomically: true, encoding: .utf8)
+    }
+
     func requestAccess() {
         if access == .denied || access == .restricted {
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!)
@@ -120,8 +143,8 @@ final class CalendarService: ObservableObject {
         if demo { return }
         guard granted else { events = []; calendars = []; soon = nil; return }
         let all = store.calendars(for: .event)
-        calendars = all.map { ($0.calendarIdentifier, $0.title, Color(nsColor: $0.color)) }
-            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        calendars = all.map { ($0.calendarIdentifier, $0.title, Color(nsColor: $0.color), $0.source?.title ?? "") }
+            .sorted { ($0.account.lowercased(), $0.title.lowercased()) < ($1.account.lowercased(), $1.title.lowercased()) }
         let hidden = Set(AppSettings.shared.calendarHidden)
         let shown = all.filter { !hidden.contains($0.calendarIdentifier) }
         guard !shown.isEmpty else { events = []; soon = nil; return }
@@ -264,7 +287,10 @@ struct CalendarTab: View {
                     .buttonStyle(.plain)
                 }
             }
-            PillButton(title: "Open Calendar") { cal.openInCalendar(day) }
+            HStack(spacing: 6) {
+                PillButton(title: "Open Calendar") { cal.openInCalendar(day) }
+                if !cal.hasGoogle { PillButton(title: "Add Google") { cal.addAccount() } }
+            }
         }
     }
 
@@ -366,16 +392,20 @@ struct CalendarSettings: View {
         Section("Calendar") {
             if cal.granted {
                 ForEach(cal.calendars, id: \.id) { c in
+                    let label = c.account.isEmpty ? c.title : "\(c.title)  ·  \(c.account)"
                     Toggle(isOn: Binding(get: { !settings.calendarHidden.contains(c.id) }, set: { on in
                         if on { settings.calendarHidden.removeAll { $0 == c.id } } else { settings.calendarHidden.append(c.id) }
                         cal.reload()
                     })) {
-                        HStack(spacing: 8) { Circle().fill(c.color).frame(width: 9, height: 9); Text(c.title) }
+                        HStack(spacing: 8) { Circle().fill(c.color).frame(width: 9, height: 9); Text(label) }
                     }
                 }
-                if cal.calendars.isEmpty {
-                    Note("No calendars yet. Add an account (iCloud, Google, Exchange) in the Calendar app.")
+                HStack {
+                    Text(cal.hasGoogle ? "Add another account (Google, Outlook, Exchange…)" : "Link your Google Calendar")
+                    Spacer()
+                    Button(cal.hasGoogle ? "Add Account…" : "Add Google Account…") { cal.addAccount() }
                 }
+                Note("In System Settings, choose Google, sign in, and leave Calendars switched on. Its calendars and Google Meet links appear here within a minute. Outlook, Exchange and Yahoo work the same way.")
                 Toggle("Open the notch a minute before a call with a Join link", isOn: $settings.calendarPopOpen)
                 Note("Harbor reads the calendars in the Calendar app. Join works for Google Meet, Zoom, Teams, Webex and FaceTime links.")
             } else {
