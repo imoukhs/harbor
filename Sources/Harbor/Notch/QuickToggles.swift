@@ -218,32 +218,178 @@ enum NightShift {
     }
 }
 
+// MARK: - The switches
+
+enum QuickToggle: String, CaseIterable, Identifiable {
+    case darkMode, nightShift, mic, headphones, desktop, hiddenFiles, lock, screenOff
+    var id: String { rawValue }
+
+    /// Lock and Screen Off are actions, not switches, so they never stay lit.
+    @MainActor func available(_ t: QuickToggles) -> Bool {
+        switch self {
+        case .nightShift: t.nightShiftAvailable
+        case .headphones: t.headphones != nil
+        default: true
+        }
+    }
+
+    @MainActor func title(_ t: QuickToggles) -> String {
+        switch self {
+        case .darkMode: "Dark Mode"
+        case .nightShift: "Night Shift"
+        case .mic: t.micMuted ? "Mic Off" : "Mic On"
+        case .headphones: t.headphones?.connected == true ? "Connected" : "Connect"
+        case .desktop: "Desktop"
+        case .hiddenFiles: "Hidden Files"
+        case .lock: "Lock"
+        case .screenOff: "Screen Off"
+        }
+    }
+
+    @MainActor func sub(_ t: QuickToggles) -> String? {
+        switch self {
+        case .headphones: t.headphones?.name
+        case .desktop: t.desktopHidden ? "Icons hidden" : "Icons shown"
+        case .hiddenFiles: t.hiddenFiles ? "Shown" : "Hidden"
+        default: nil
+        }
+    }
+
+    @MainActor func symbol(_ t: QuickToggles) -> String {
+        switch self {
+        case .darkMode: t.darkMode ? "moon.fill" : "sun.max.fill"
+        case .nightShift: "sun.haze.fill"
+        case .mic: t.micMuted ? "mic.slash.fill" : "mic.fill"
+        case .headphones: "airpods.gen3"
+        case .desktop: t.desktopHidden ? "eye.slash.fill" : "menubar.dock.rectangle"
+        case .hiddenFiles: "doc.badge.ellipsis"
+        case .lock: "lock.fill"
+        case .screenOff: "display"
+        }
+    }
+
+    @MainActor func isOn(_ t: QuickToggles) -> Bool {
+        switch self {
+        case .darkMode: t.darkMode
+        case .nightShift: t.nightShift
+        case .mic: t.micMuted
+        case .headphones: t.headphones?.connected ?? false
+        case .desktop: t.desktopHidden
+        case .hiddenFiles: t.hiddenFiles
+        case .lock, .screenOff: false
+        }
+    }
+
+    @MainActor func busy(_ t: QuickToggles) -> Bool {
+        switch self {
+        case .darkMode: t.busy == "System Events"
+        case .headphones: t.busy == "headphones"
+        default: false
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .darkMode: .indigo
+        case .nightShift: .orange
+        case .mic: .red
+        case .headphones: .blue
+        case .desktop: .teal
+        case .hiddenFiles: .purple
+        case .lock, .screenOff: .gray
+        }
+    }
+
+    @MainActor func run(_ t: QuickToggles) {
+        switch self {
+        case .darkMode: t.toggleDarkMode()
+        case .nightShift: t.toggleNightShift()
+        case .mic: t.toggleMic()
+        case .headphones: t.toggleHeadphones()
+        case .desktop: t.toggleDesktopIcons()
+        case .hiddenFiles: t.toggleHiddenFiles()
+        case .lock: t.lockScreen()
+        case .screenOff: t.sleepDisplay()
+        }
+    }
+}
+
+@MainActor
+private func pinMenu(_ k: QuickToggle) -> some View {
+    let settings = AppSettings.shared
+    let pinned = settings.homeToggles.contains(k.rawValue)
+    return Group {
+        if pinned {
+            Button("Unpin from Home") { settings.homeToggles.removeAll { $0 == k.rawValue } }
+        } else {
+            Button(settings.homeToggles.count >= 4 ? "Pin to Home (replaces the first)" : "Pin to Home") {
+                var list = settings.homeToggles
+                if list.count >= 4 { list.removeFirst() }
+                list.append(k.rawValue)
+                settings.homeToggles = list
+            }
+        }
+    }
+}
+
 // MARK: - Notch tab
 
 struct TogglesTab: View {
     @ObservedObject var t = QuickToggles.shared
+    @ObservedObject var settings = AppSettings.shared
 
     var body: some View {
-        HStack(alignment: .top, spacing: 6) {
-            Tile("Dark Mode", t.darkMode ? "moon.fill" : "sun.max.fill", on: t.darkMode, tint: .indigo,
-                 busy: t.busy == "System Events") { t.toggleDarkMode() }
-            if t.nightShiftAvailable {
-                Tile("Night Shift", "sun.haze.fill", on: t.nightShift, tint: .orange) { t.toggleNightShift() }
+        VStack(spacing: 4) {
+            HStack(alignment: .top, spacing: 6) {
+                ForEach(QuickToggle.allCases.filter { $0.available(t) }) { k in
+                    Tile(k.title(t), k.symbol(t), on: k.isOn(t), tint: k.tint, busy: k.busy(t), sub: k.sub(t),
+                         pinned: settings.homeToggles.contains(k.rawValue)) { k.run(t) }
+                        .contextMenu { pinMenu(k) }
+                }
             }
-            Tile(t.micMuted ? "Mic Off" : "Mic On", t.micMuted ? "mic.slash.fill" : "mic.fill", on: t.micMuted, tint: .red) { t.toggleMic() }
-            if let h = t.headphones {
-                Tile(h.connected ? "Connected" : "Connect", "airpods.gen3", on: h.connected, tint: .blue,
-                     busy: t.busy == "headphones", sub: h.name) { t.toggleHeadphones() }
-            }
-            Tile("Desktop", t.desktopHidden ? "eye.slash.fill" : "menubar.dock.rectangle", on: t.desktopHidden, tint: .teal,
-                 sub: t.desktopHidden ? "Icons hidden" : "Icons shown") { t.toggleDesktopIcons() }
-            Tile("Hidden Files", "doc.badge.ellipsis", on: t.hiddenFiles, tint: .purple,
-                 sub: t.hiddenFiles ? "Shown" : "Hidden") { t.toggleHiddenFiles() }
-            Tile("Lock", "lock.fill", on: false, tint: .gray) { t.lockScreen() }
-            Tile("Screen Off", "display", on: false, tint: .gray) { t.sleepDisplay() }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text("Right-click a switch to pin it to Home.")
+                .font(.system(size: 10)).foregroundStyle(.white.opacity(0.35))
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { t.refresh() }
+    }
+}
+
+/// Up to four switches beside the battery on the main page.
+struct PinnedToggles: View {
+    @ObservedObject var t = QuickToggles.shared
+    @ObservedObject var settings = AppSettings.shared
+
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(settings.homeToggles.compactMap(QuickToggle.init(rawValue:)).filter { $0.available(t) }) { k in
+                MiniToggle(k: k)
+            }
+        }
+        .onAppear { t.refresh() }
+    }
+}
+
+private struct MiniToggle: View {
+    let k: QuickToggle
+    @ObservedObject var t = QuickToggles.shared
+    @State private var hovering = false
+
+    var body: some View {
+        let on = k.isOn(t)
+        Button { k.run(t) } label: {
+            ZStack {
+                Circle().fill(on ? AnyShapeStyle(k.tint.gradient) : AnyShapeStyle(Color.white.opacity(hovering ? 0.2 : 0.11)))
+                if k.busy(t) { ProgressView().controlSize(.mini) }
+                else { Image(systemName: k.symbol(t)).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white) }
+            }
+            .frame(width: 26, height: 26)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(k.title(t) + (k.sub(t).map { " · \($0)" } ?? ""))
+        .contextMenu { pinMenu(k) }
+        .animation(.easeOut(duration: 0.15), value: on)
     }
 }
 
@@ -254,11 +400,14 @@ private struct Tile: View {
     let tint: Color
     var busy = false
     var sub: String?
+    var pinned = false
     let action: () -> Void
     @State private var hovering = false
 
-    init(_ title: String, _ symbol: String, on: Bool, tint: Color, busy: Bool = false, sub: String? = nil, action: @escaping () -> Void) {
-        self.title = title; self.symbol = symbol; self.on = on; self.tint = tint; self.busy = busy; self.sub = sub; self.action = action
+    init(_ title: String, _ symbol: String, on: Bool, tint: Color, busy: Bool = false, sub: String? = nil,
+         pinned: Bool = false, action: @escaping () -> Void) {
+        self.title = title; self.symbol = symbol; self.on = on; self.tint = tint; self.busy = busy; self.sub = sub
+        self.pinned = pinned; self.action = action
     }
 
     var body: some View {
@@ -271,6 +420,12 @@ private struct Tile: View {
                 }
                 .frame(width: 44, height: 44)
                 .shadow(color: on ? tint.opacity(0.5) : .clear, radius: 6)
+                .overlay(alignment: .topTrailing) {
+                    if pinned {
+                        Image(systemName: "pin.circle.fill").font(.system(size: 12))
+                            .foregroundStyle(.white, Color.accentColor).offset(x: 4, y: -3)
+                    }
+                }
                 VStack(spacing: 1) {
                     Text(title).font(.system(size: 10.5, weight: .semibold)).lineLimit(1)
                     if let sub { Text(sub).font(.system(size: 9.5)).foregroundStyle(.white.opacity(0.45)).lineLimit(1) }

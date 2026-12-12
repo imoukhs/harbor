@@ -17,14 +17,106 @@ enum NotchTab: String, CaseIterable {
         case .ports: "point.3.connected.trianglepath.dotted"
         }
     }
+
+    var title: String {
+        switch self {
+        case .home: "Home"
+        case .toggles: "Controls"
+        case .calendar: "Calendar"
+        case .lyrics: "Lyrics"
+        case .shelf: "Shelf"
+        case .clipboard: "Clipboard"
+        case .timer: "Timer"
+        case .stats: "System"
+        case .ports: "Ports"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .home: .white
+        case .toggles: .indigo
+        case .calendar: .red
+        case .lyrics: .pink
+        case .shelf: .teal
+        case .clipboard: .yellow
+        case .timer: .orange
+        case .stats: .green
+        case .ports: .blue
+        }
+    }
+
+    var blurb: String {
+        switch self {
+        case .home: "Music, time, battery"
+        case .toggles: "Dark mode, mic, AirPods"
+        case .calendar: "Your week and meetings"
+        case .lyrics: "Synced song lyrics"
+        case .shelf: "Files and screenshots"
+        case .clipboard: "What you copied"
+        case .timer: "Countdowns"
+        case .stats: "CPU, memory, network"
+        case .ports: "Local dev servers"
+        }
+    }
+}
+
+@MainActor
+extension AppSettings {
+    func isShown(_ tab: NotchTab) -> Bool {
+        switch tab {
+        case .home: true
+        case .toggles: notchShowToggles
+        case .calendar: notchShowCalendar
+        case .lyrics: lyricsEnabled
+        case .shelf: notchShowShelf
+        case .clipboard: notchShowClipboard
+        case .timer: notchShowTimer
+        case .stats: notchShowStats
+        case .ports: notchShowPorts
+        }
+    }
+
+    func setShown(_ tab: NotchTab, _ on: Bool) {
+        switch tab {
+        case .home: break
+        case .toggles: notchShowToggles = on
+        case .calendar: notchShowCalendar = on
+        case .lyrics: lyricsEnabled = on
+        case .shelf: notchShowShelf = on
+        case .clipboard: notchShowClipboard = on
+        case .timer: notchShowTimer = on
+        case .stats: notchShowStats = on
+        case .ports: notchShowPorts = on
+        }
+    }
+
+    /// Every page in the user's order (Home always first).
+    var orderedTabs: [NotchTab] {
+        let saved = notchTabOrder.compactMap(NotchTab.init(rawValue:)).filter { $0 != .home }
+        let rest = NotchTab.allCases.filter { $0 != .home && !saved.contains($0) }
+        return [.home] + saved + rest
+    }
+
+    func moveTab(_ tab: NotchTab, before target: NotchTab) {
+        guard tab != target, tab != .home, target != .home else { return }
+        var list = orderedTabs.filter { $0 != .home }
+        list.removeAll { $0 == tab }
+        let i = list.firstIndex(of: target) ?? list.endIndex
+        list.insert(tab, at: i)
+        notchTabOrder = list.map(\.rawValue)
+    }
 }
 
 enum NotchActivity: Equatable { case none, music, charging, timer, timerDone, meeting }
 
 @MainActor
 final class NotchModel: ObservableObject {
-    @Published var isOpen = false
+    @Published var isOpen = false { didSet { if !isOpen { showPages = false; editPages = false } } }
     @Published var tab: NotchTab = .home
+    /// The grid of every page, opened from the grid button.
+    @Published var showPages = false
+    @Published var editPages = false
     @Published var notchSize = CGSize(width: 190, height: 32)
     @Published var hasNotch = true
     @Published var activity: NotchActivity = .none

@@ -71,6 +71,10 @@ final class AppSettings: ObservableObject {
     @Published var shelfScreenshots: Bool { didSet { save(shelfScreenshots, "shelfScreenshots") } }
     @Published var shelfScreenshotsOpen: Bool { didSet { save(shelfScreenshotsOpen, "shelfScreenshotsOpen") } }
     @Published var calendarHidden: [String] { didSet { save(calendarHidden, "calendarHidden") } }
+    /// Order of the notch's pages (NotchTab raw values); missing ones go at the end.
+    @Published var notchTabOrder: [String] { didSet { save(notchTabOrder, "notchTabOrder") } }
+    /// Quick toggles pinned to the notch's main page (QuickToggle raw values), at most 4.
+    @Published var homeToggles: [String] { didSet { save(homeToggles, "homeToggles") } }
     @Published var lyricsEnabled: Bool { didSet { save(lyricsEnabled, "lyricsEnabled") } }
     @Published var lyricsInClosedNotch: Bool { didSet { save(lyricsInClosedNotch, "lyricsInClosedNotch") } }
     @Published var browserMedia: Bool { didSet { save(browserMedia, "browserMedia") } }
@@ -157,6 +161,8 @@ final class AppSettings: ObservableObject {
         shelfScreenshots = Self.get("shelfScreenshots", true)
         shelfScreenshotsOpen = Self.get("shelfScreenshotsOpen", true)
         calendarHidden = Self.get("calendarHidden", [String]())
+        notchTabOrder = Self.get("notchTabOrder", [String]())
+        homeToggles = Self.get("homeToggles", ["darkMode", "mic", "headphones", "nightShift"])
         lyricsEnabled = Self.get("lyricsEnabled", true)
         lyricsInClosedNotch = Self.get("lyricsInClosedNotch", true)
         browserMedia = Self.get("browserMedia", true)

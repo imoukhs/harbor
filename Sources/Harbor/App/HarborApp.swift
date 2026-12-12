@@ -157,6 +157,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                        let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
                         try? png.write(to: URL(fileURLWithPath: path))
                     }
+                case let c? where c.hasPrefix("snapshot-notch:"):
+                    // Dev: snapshot-notch:<tab | pages | edit>:<path> draws the open notch offscreen.
+                    guard let self else { break }
+                    let parts = c.dropFirst(15).split(separator: ":", maxSplits: 1).map(String.init)
+                    guard parts.count == 2 else { break }
+                    let m = NotchModel()
+                    m.isOpen = true
+                    m.notchSize = self.notch.model.notchSize
+                    if parts[0] == "pages" || parts[0] == "edit" { m.showPages = true; m.editPages = parts[0] == "edit" }
+                    else { m.tab = NotchTab(rawValue: parts[0]) ?? .home }
+                    QuickToggles.shared.refresh()
+                    let view = NotchRootView(model: m, player: self.player, battery: self.battery, timer: self.timer,
+                                             clipboard: self.clipboard, shelf: self.shelf, openLauncher: {}, openSettings: {})
+                        .frame(width: NotchModel.openSize.width + 28, height: NotchModel.openSize.height)
+                        .padding(24).background(Color(white: 0.32))
+                    PagesGrid.snapshotting = true
+                    defer { PagesGrid.snapshotting = false }
+                    let r = ImageRenderer(content: view)
+                    r.scale = 2
+                    if let img = r.nsImage, let tiff = img.tiffRepresentation,
+                       let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+                        try? png.write(to: URL(fileURLWithPath: parts[1]))
+                    }
                 case let c? where c.hasPrefix("snapshot-toggles:"):
                     // Dev: draws the Toggles tab offscreen to a PNG.
                     QuickToggles.shared.refresh()

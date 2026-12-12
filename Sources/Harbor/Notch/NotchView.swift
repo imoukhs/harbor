@@ -82,36 +82,39 @@ struct NotchRootView: View {
         }
     }
 
-    private var visibleTabs: [NotchTab] {
-        NotchTab.allCases.filter {
-            switch $0 {
-            case .home: true
-            case .toggles: settings.notchShowToggles
-            case .calendar: settings.notchShowCalendar
-            case .lyrics: settings.lyricsEnabled
-            case .shelf: settings.notchShowShelf
-            case .clipboard: settings.notchShowClipboard
-            case .timer: settings.notchShowTimer
-            case .stats: settings.notchShowStats
-            case .ports: settings.notchShowPorts
-            }
-        }
-    }
+    private var visibleTabs: [NotchTab] { settings.orderedTabs.filter { settings.isShown($0) } }
+    @Namespace private var tabSpace
 
     private var openContent: some View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
-                ForEach(visibleTabs, id: \.self) { tab in
-                    Button { withAnimation(.easeOut(duration: 0.15)) { model.tab = tab } } label: {
-                        Image(systemName: tab.symbol)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(model.tab == tab ? .white : .white.opacity(0.4))
-                            .frame(width: 30, height: 24)
-                            .background(Capsule().fill(Color.white.opacity(model.tab == tab ? 0.14 : 0)))
+                HeaderButton(symbol: model.showPages ? "chevron.left" : "square.grid.2x2.fill") {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                        model.showPages.toggle()
+                        model.editPages = false
                     }
-                    .buttonStyle(.plain)
+                }
+                .help(model.showPages ? "Back" : "All pages")
+                if model.showPages {
+                    Text(model.editPages ? "Choose your pages" : "All pages")
+                        .font(.system(size: 13, weight: .semibold))
+                        .padding(.leading, 4)
+                        .transition(.opacity)
+                } else {
+                    TabBar(tabs: visibleTabs, selected: $model.tab, space: tabSpace)
+                        .transition(.opacity)
                 }
                 Spacer()
+                if model.showPages {
+                    Button(model.editPages ? "Done" : "Edit") {
+                        withAnimation(.easeOut(duration: 0.2)) { model.editPages.toggle() }
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 12, weight: .semibold))
+                    .padding(.horizontal, 11).padding(.vertical, 4)
+                    .background(Capsule().fill(model.editPages ? Color.accentColor : Color.white.opacity(0.13)))
+                    .padding(.trailing, 4)
+                }
                 if settings.keepAwakeEnabled {
                     HeaderButton(symbol: keepAwake.isOn ? "cup.and.heat.waves.fill" : "cup.and.saucer", action: { keepAwake.toggle() })
                         .foregroundStyle(keepAwake.isOn ? Color.orange : Color.white)
@@ -128,6 +131,9 @@ struct NotchRootView: View {
             .frame(height: max(model.notchSize.height, 30))
 
             Group {
+                if model.showPages {
+                    PagesGrid(model: model)
+                } else {
                 switch model.tab {
                 case .home: HomeTab(player: player, battery: battery)
                 case .toggles: TogglesTab()
@@ -138,6 +144,7 @@ struct NotchRootView: View {
                 case .timer: TimerTab(timer: timer)
                 case .stats: StatsTab()
                 case .ports: PortsTab()
+                }
                 }
             }
             .padding(.horizontal, 22)
@@ -426,15 +433,17 @@ struct InfoColumn: View {
             } else {
                 WeekStrip()
             }
-            if battery.hasBattery {
-                HStack(spacing: 6) {
+            HStack(spacing: 6) {
+                if battery.hasBattery {
                     Image(systemName: battery.charging ? "battery.100percent.bolt" : batterySymbol)
                         .foregroundStyle(battery.level <= 20 && !battery.pluggedIn ? .red : .green)
-                    Text("\(battery.level)%").font(.system(size: 12, weight: .semibold).monospacedDigit())
-                    if battery.charging {
+                    Text("\(battery.level)%").font(.system(size: 12, weight: .semibold).monospacedDigit()).fixedSize()
+                    if battery.charging && AppSettings.shared.homeToggles.isEmpty {
                         Text("Charging").font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
                     }
                 }
+                Spacer(minLength: 4)
+                if AppSettings.shared.notchShowToggles { PinnedToggles() }
             }
         }
     }
