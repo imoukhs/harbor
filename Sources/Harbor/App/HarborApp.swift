@@ -38,6 +38,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hotKey: GlobalHotKey?
     private var clipHotKey: GlobalHotKey?
     private var statusItem: NSStatusItem?
+    private let statusMenu = NSMenu()
+    private var panelPopover: NSPopover?
     private var settingsWindow: NSWindow?
     private var bag = Set<AnyCancellable>()
 
@@ -180,6 +182,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                        let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
                         try? png.write(to: URL(fileURLWithPath: parts[1]))
                     }
+                case "menu-panel": self?.togglePanel()
+                case let c? where c.hasPrefix("snapshot-panel:"):
+                    // Dev: snapshot-panel:<tab>:<path> draws the menu bar panel offscreen.
+                    guard let self else { break }
+                    let parts = c.dropFirst(15).split(separator: ":", maxSplits: 1).map(String.init)
+                    guard parts.count == 2 else { break }
+                    UserDefaults.standard.set(parts[0], forKey: "menuPanelTab")
+                    QuickToggles.shared.refresh(); PanelBattery.shared.refresh()
+                    let view = MenuPanelView(actions: self.panelActions)
+                        .background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, .dark)
+                    let r = ImageRenderer(content: view)
+                    r.scale = 2
+                    if let img = r.nsImage, let tiff = img.tiffRepresentation,
+                       let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+                        try? png.write(to: URL(fileURLWithPath: parts[1]))
+                    }
                 case let c? where c.hasPrefix("snapshot-toggles:"):
                     // Dev: draws the Toggles tab offscreen to a PNG.
                     QuickToggles.shared.refresh()
@@ -213,10 +231,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "sailboat.fill", accessibilityDescription: "Harbor")
-        let menu = NSMenu()
-        menu.delegate = self
-        item.menu = menu
+        statusMenu.delegate = self
+        item.button?.target = self
+        item.button?.action = #selector(statusClicked)
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         statusItem = item
+    }
+
+    /// Left click: the Harbor panel. Right click (or panel switched off): the classic menu.
+    @objc private func statusClicked() {
+        let right = NSApp.currentEvent?.type == .rightMouseUp
+            || NSApp.currentEvent?.modifierFlags.contains(.control) == true
+        if right || !settings.menuBarPanel { showStatusMenu() } else { togglePanel() }
+    }
+
+    private func showStatusMenu() {
+        guard let item = statusItem else { return }
+        panelPopover?.performClose(nil)
+        item.menu = statusMenu
+        item.button?.performClick(nil)
+        item.menu = nil
+    }
+
+    func togglePanel() {
+        guard let button = statusItem?.button else { return }
+        if let p = panelPopover, p.isShown { p.performClose(nil); return }
+        let pop = NSPopover()
+        pop.behavior = .transient
+        pop.animates = true
+        pop.contentViewController = NSHostingController(rootView: MenuPanelView(actions: panelActions))
+        panelPopover = pop
+        pop.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        pop.contentViewController?.view.window?.makeKey()
+    }
+
+    private var panelActions: MenuPanelActions {
+        MenuPanelActions(
+            openPane: { [weak self] pane in self?.showMain(pane: pane) },
+            launcher: { [weak self] in self?.launcher.show() },
+            clipboard: { [weak self] in self?.launcher.toggleClipboard() },
+            close: { [weak self] in self?.panelPopover?.performClose(nil) })
     }
 
     /// Built each time it opens, so switched-off features don't show.

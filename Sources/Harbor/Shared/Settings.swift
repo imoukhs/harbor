@@ -48,6 +48,8 @@ final class AppSettings: ObservableObject {
 
     // General
     @Published var showMenuBarIcon: Bool { didSet { save(showMenuBarIcon, "showMenuBarIcon") } }
+    /// Clicking the menu bar icon opens the panel (tools in tabs); off gives the plain menu.
+    @Published var menuBarPanel: Bool { didSet { save(menuBarPanel, "menuBarPanel") } }
     @Published var glassTint: GlassTint { didSet { save(glassTint.rawValue, "glassTint") } }
     @Published var excludedBundleIDs: [String] { didSet { save(excludedBundleIDs, "excludedBundleIDs") } }
 
@@ -139,6 +141,7 @@ final class AppSettings: ObservableObject {
 
     private init() {
         showMenuBarIcon = Self.get("showMenuBarIcon", true)
+        menuBarPanel = Self.get("menuBarPanel", true)
         glassTint = GlassTint(rawValue: Self.get("glassTint", "auto")) ?? .auto
         excludedBundleIDs = Self.get("excludedBundleIDs", ["com.electron.wispr-flow"])
 

@@ -214,6 +214,9 @@ struct SettingsView: View {
             Toggle("Open Harbor at login", isOn: Binding(get: { settings.launchAtLogin },
                                                          set: { settings.launchAtLogin = $0 }))
             Toggle("Show icon in the menu bar", isOn: $settings.showMenuBarIcon)
+            if settings.showMenuBarIcon {
+                Toggle("Click it for the Harbor panel (right-click for the menu)", isOn: $settings.menuBarPanel)
+            }
             if !settings.showMenuBarIcon {
                 Note("With the icon hidden, open Settings from the gear button in the notch island.")
             }
