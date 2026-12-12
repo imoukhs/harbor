@@ -15,17 +15,17 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.2.0</string>
+	<string>1.3.0</string>
 	<key>CFBundleVersion</key>
-	<string>4</string>
+	<string>5</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>LSUIElement</key>
 	<true/>
-	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Harbor connects and disconnects your AirPods and other headphones from the notch.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Harbor reads what's playing in Music and Spotify so it can show it in the notch.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Harbor connects and disconnects your AirPods and other headphones from the notch.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Harbor shows your upcoming events in the notch, with a Join button for video calls. Nothing leaves your Mac.</string>
 	<key>NSCalendarsUsageDescription</key>
