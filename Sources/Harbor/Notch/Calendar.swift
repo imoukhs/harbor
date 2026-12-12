@@ -142,6 +142,8 @@ final class CalendarService: ObservableObject {
         access = EKEventStore.authorizationStatus(for: .event)
         if demo { return }
         guard granted else { events = []; calendars = []; soon = nil; return }
+        // Picks up accounts added in Internet Accounts since Harbor started.
+        store.refreshSourcesIfNecessary()
         let all = store.calendars(for: .event)
         calendars = all.map { ($0.calendarIdentifier, $0.title, Color(nsColor: $0.color), $0.source?.title ?? "") }
             .sorted { ($0.account.lowercased(), $0.title.lowercased()) < ($1.account.lowercased(), $1.title.lowercased()) }
