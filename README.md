@@ -67,7 +67,17 @@ On first launch, allow these in **System Settings → Privacy & Security**. Harb
 ### 🏝 Notch island
 <img src="docs/screenshots/notch.png" width="600" alt="Notch island">
 
-- Hover the notch for now playing, the calendar, battery, a file shelf, clipboard history, a timer and **live CPU, memory and network** with the busiest apps.
+- Hover the notch for now playing, the calendar, battery, a file shelf, clipboard history, a timer, **quick controls**, your **local dev servers** and **live CPU, memory and network** with the busiest apps.
+- The **grid button** shows every page as a tile. Tap **Edit** to choose which pages sit in the tab row and drag them into your order.
+
+<img src="docs/screenshots/notch-pages.png" width="640" alt="All notch pages as tiles">
+
+- **Controls:** Dark Mode, Night Shift, mic mute, connect AirPods, hide desktop icons, show hidden files, lock and screen off. Right-click any of them to **pin it to Home**, next to the battery.
+
+<img src="docs/screenshots/notch-controls.png" width="640" alt="Controls page">
+
+- **Ports:** every local server you started (Next.js, Vite, Expo, Django, Postgres…), with its project folder. Click a port to open it in the browser, or stop the server.
+- **Screenshots go to the shelf:** take one and the notch opens with it, ready to drag into a chat or email.
 - Shows whatever is actually playing: if a YouTube video and a Spotify song are both open, the one making sound wins.
 - Music and video from **Spotify, Apple Music, YouTube, Netflix, Crunchyroll, Twitch, SoundCloud** and more. Browser tabs in **Arc, Dia, Chrome, Safari, Brave and Edge** are detected, with the platform shown as a badge and artwork when available.
 - **Synced lyrics** for Spotify and Apple Music, in their own tab or as a single line under the closed notch.
