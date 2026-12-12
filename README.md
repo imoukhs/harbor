@@ -109,6 +109,7 @@ For MacBook Pros with a Touch Bar (2016–2022). Tap the Harbor icon in the Cont
 - live CPU and memory rings
 - clipboard, launcher and notch shortcuts
 - a **Join** button when a meeting is starting
+- long song and video titles scroll so you can read them
 
 Tap × to go back to your usual Touch Bar. Each part can be switched off in Settings.
 
