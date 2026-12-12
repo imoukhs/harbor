@@ -194,9 +194,10 @@ struct HarborTouchBar: View {
             .background(Color.white.opacity(0.12))
             .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
             VStack(alignment: .leading, spacing: -1) {
-                Text(player.title).font(.system(size: 11, weight: .semibold)).lineLimit(1)
-                Text(player.artist.isEmpty ? (player.player ?? "") : player.artist)
-                    .font(.system(size: 9, weight: .medium)).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
+                MarqueeText(text: player.title, font: .system(size: 11, weight: .semibold))
+                MarqueeText(text: player.artist.isEmpty ? (player.player ?? "") : player.artist,
+                            font: .system(size: 9, weight: .medium), speed: 20)
+                    .foregroundStyle(.white.opacity(0.65))
             }
             .frame(width: 88, alignment: .leading)
             HStack(spacing: 0) {
@@ -377,5 +378,63 @@ enum ArtworkColor {
         let color = Color(hue: Double(h), saturation: Double(min(1, max(0.35, s * 1.3))), brightness: Double(min(0.62, max(0.38, b))))
         cache = (ObjectIdentifier(image), color)
         return color
+    }
+}
+
+/// One line of text that scrolls sideways when it doesn't fit: waits a moment, glides through, loops.
+/// Short text stays still. Restarts from the beginning when the text changes.
+struct MarqueeText: View {
+    let text: String
+    var font: Font = .system(size: 11, weight: .semibold)
+    var speed: CGFloat = 24      // points per second
+    var gap: CGFloat = 32        // space before the text repeats
+    var pause: Double = 1.6      // seconds held at the start of each loop
+
+    @State private var fullWidth: CGFloat = 0
+    @State private var started = Date()
+
+    var body: some View {
+        // The hidden copy sets the height and takes whatever width it's given.
+        Text(text).font(font).lineLimit(1).hidden()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay { GeometryReader { box in scrolling(in: box.size.width) } }
+            .background(
+                Text(text).font(font).fixedSize().hidden()
+                    .background(GeometryReader { p in
+                        Color.clear
+                            .onAppear { fullWidth = p.size.width }
+                            .onChange(of: p.size.width) { _, w in fullWidth = w }
+                    })
+            )
+            .onChange(of: text) { _, _ in started = Date() }
+    }
+
+    private func scrolling(in width: CGFloat) -> some View {
+        let overflow = fullWidth > width + 1
+        return TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !overflow)) { ctx in
+            HStack(spacing: gap) {
+                Text(text).font(font).fixedSize()
+                if overflow { Text(text).font(font).fixedSize() }
+            }
+            .offset(x: overflow ? Self.offset(elapsed: ctx.date.timeIntervalSince(started), cycle: fullWidth + gap,
+                                              speed: speed, pause: pause) : 0)
+            .frame(width: width, alignment: .leading)
+        }
+        .frame(width: width, alignment: .leading)
+        .clipped()
+        .mask(
+            LinearGradient(stops: overflow
+                           ? [.init(color: .clear, location: 0), .init(color: .black, location: 0.06),
+                              .init(color: .black, location: 0.9), .init(color: .clear, location: 1)]
+                           : [.init(color: .black, location: 0), .init(color: .black, location: 1)],
+                           startPoint: .leading, endPoint: .trailing)
+        )
+    }
+
+    /// How far left the text has moved: still for `pause`, then one full cycle, then again.
+    static func offset(elapsed: Double, cycle: CGFloat, speed: CGFloat, pause: Double) -> CGFloat {
+        let travel = Double(cycle / speed)
+        let t = elapsed.truncatingRemainder(dividingBy: travel + pause)
+        return t <= pause ? 0 : -CGFloat(t - pause) * speed
     }
 }

@@ -101,6 +101,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case "switcher": self?.switcher.present()
                 case "dump-media": self?.player.dumpBrowsers()
                 case "dump-calendar": CalendarService.shared.dump()
+                case let c? where c.hasPrefix("demo-title:"):
+                    // Dev: shows a sample title for 15 seconds (to check scrolling), then goes back to live.
+                    guard let p = self?.player else { break }
+                    p.stop()
+                    let sample = String(c.dropFirst(11))
+                    // After any poll already under way has landed.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                        p.title = sample
+                        p.artist = "Sample Channel With A Long Name"
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 15) { p.start() }
                 case let c? where c.hasPrefix("dump-leftovers:"): AppUninstaller.dump(bundleID: String(c.dropFirst(15)))
                 case "lock-preview": self?.lockWidgets?.preview()
                 case "touchbar": self?.touchBar?.present()
