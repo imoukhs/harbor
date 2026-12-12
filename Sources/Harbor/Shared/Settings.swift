@@ -63,6 +63,10 @@ final class AppSettings: ObservableObject {
     @Published var notchShowClipboard: Bool { didSet { save(notchShowClipboard, "notchShowClipboard") } }
     @Published var notchShowTimer: Bool { didSet { save(notchShowTimer, "notchShowTimer") } }
     @Published var notchShowStats: Bool { didSet { save(notchShowStats, "notchShowStats") } }
+    @Published var notchShowCalendar: Bool { didSet { save(notchShowCalendar, "notchShowCalendar") } }
+    @Published var notchShowMeetings: Bool { didSet { save(notchShowMeetings, "notchShowMeetings") } }
+    @Published var calendarPopOpen: Bool { didSet { save(calendarPopOpen, "calendarPopOpen") } }
+    @Published var calendarHidden: [String] { didSet { save(calendarHidden, "calendarHidden") } }
     @Published var lyricsEnabled: Bool { didSet { save(lyricsEnabled, "lyricsEnabled") } }
     @Published var lyricsInClosedNotch: Bool { didSet { save(lyricsInClosedNotch, "lyricsInClosedNotch") } }
     @Published var browserMedia: Bool { didSet { save(browserMedia, "browserMedia") } }
@@ -141,6 +145,10 @@ final class AppSettings: ObservableObject {
         notchShowClipboard = Self.get("notchShowClipboard", true)
         notchShowTimer = Self.get("notchShowTimer", true)
         notchShowStats = Self.get("notchShowStats", true)
+        notchShowCalendar = Self.get("notchShowCalendar", true)
+        notchShowMeetings = Self.get("notchShowMeetings", true)
+        calendarPopOpen = Self.get("calendarPopOpen", true)
+        calendarHidden = Self.get("calendarHidden", [String]())
         lyricsEnabled = Self.get("lyricsEnabled", true)
         lyricsInClosedNotch = Self.get("lyricsInClosedNotch", true)
         browserMedia = Self.get("browserMedia", true)

@@ -3,10 +3,11 @@ import Combine
 import SwiftUI
 
 enum NotchTab: String, CaseIterable {
-    case home, lyrics, shelf, clipboard, timer, stats
+    case home, calendar, lyrics, shelf, clipboard, timer, stats
     var symbol: String {
         switch self {
         case .home: "house.fill"
+        case .calendar: "calendar"
         case .lyrics: "quote.bubble.fill"
         case .shelf: "tray.full.fill"
         case .clipboard: "doc.on.clipboard.fill"
@@ -16,7 +17,7 @@ enum NotchTab: String, CaseIterable {
     }
 }
 
-enum NotchActivity: Equatable { case none, music, charging, timer, timerDone }
+enum NotchActivity: Equatable { case none, music, charging, timer, timerDone, meeting }
 
 @MainActor
 final class NotchModel: ObservableObject {
@@ -80,11 +81,15 @@ final class NotchController {
         panel.contentView = FirstMouseHostingView(rootView: root)
         panel.ignoresMouseEvents = true
 
-        Publishers.CombineLatest4(player.$isPlaying, battery.$justPluggedIn, timer.$endDate, timer.$finished)
-            .map { playing, plugged, end, finished -> NotchActivity in
+        Publishers.CombineLatest(
+            Publishers.CombineLatest4(player.$isPlaying, battery.$justPluggedIn, timer.$endDate, timer.$finished),
+            CalendarService.shared.$soon.map { $0 != nil }.removeDuplicates())
+            .map { base, meeting -> NotchActivity in
+                let (playing, plugged, end, finished) = base
                 let st = AppSettings.shared
                 if finished { return .timerDone }
                 if end != nil { return .timer }
+                if meeting && st.notchShowMeetings && st.notchShowCalendar { return .meeting }
                 if plugged && st.notchShowCharging { return .charging }
                 return playing && st.notchShowMusic ? .music : .none
             }
@@ -95,6 +100,11 @@ final class NotchController {
             .store(in: &bag)
 
         timer.onFinish = { [weak self] in self?.open(tab: .timer, autoClose: 4) }
+        CalendarService.shared.onMeetingSoon = { [weak self] _ in
+            guard AppSettings.shared.notchShowCalendar else { return }
+            self?.open(tab: .calendar, autoClose: 10)
+        }
+        CalendarService.shared.start()
 
         // A lyric strip under the closed island while a song with synced lyrics plays.
         Publishers.CombineLatest4(player.$isPlaying, player.lyrics.$lines, AppSettings.shared.$lyricsInClosedNotch,

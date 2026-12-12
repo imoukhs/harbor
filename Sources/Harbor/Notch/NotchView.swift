@@ -86,6 +86,7 @@ struct NotchRootView: View {
         NotchTab.allCases.filter {
             switch $0 {
             case .home: true
+            case .calendar: settings.notchShowCalendar
             case .lyrics: settings.lyricsEnabled
             case .shelf: settings.notchShowShelf
             case .clipboard: settings.notchShowClipboard
@@ -127,6 +128,7 @@ struct NotchRootView: View {
             Group {
                 switch model.tab {
                 case .home: HomeTab(player: player, battery: battery)
+                case .calendar: CalendarTab()
                 case .lyrics: LyricsTab(player: player, lyrics: player.lyrics)
                 case .shelf: ShelfTab(shelf: shelf, targeted: model.dropTargeted)
                 case .clipboard: ClipboardTab(clipboard: clipboard)
@@ -198,6 +200,9 @@ struct ClosedActivityView: View {
         case .timerDone:
             Image(systemName: "bell.fill").foregroundStyle(.orange).font(.system(size: 13, weight: .bold))
                 .symbolEffect(.pulse)
+        case .meeting:
+            Image(systemName: CalendarService.shared.soon?.meeting != nil ? "video.fill" : "calendar")
+                .foregroundStyle(CalendarService.shared.soon?.color ?? .red).font(.system(size: 13, weight: .bold))
         case .none:
             EmptyView()
         }
@@ -217,10 +222,21 @@ struct ClosedActivityView: View {
             }
         case .timerDone:
             Text("Done").font(.system(size: 12, weight: .semibold)).foregroundStyle(.orange)
+        case .meeting:
+            TimelineView(.periodic(from: .now, by: 15)) { ctx in
+                Text(meetingShort(ctx.date)).font(.system(size: 11.5, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(CalendarService.shared.soon?.isNow(ctx.date) == true ? .green : .orange)
+            }
         case .none:
             EmptyView()
         }
     }
+}
+
+@MainActor private func meetingShort(_ now: Date) -> String {
+    guard let e = CalendarService.shared.soon else { return "" }
+    if e.isNow(now) { return "Now" }
+    return "\(max(1, Int(ceil(e.start.timeIntervalSince(now) / 60))))m"
 }
 
 struct MusicBars: View {
@@ -401,7 +417,11 @@ struct InfoColumn: View {
                         .font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.55))
                 }
             }
-            WeekStrip()
+            if AppSettings.shared.notchShowCalendar && CalendarService.shared.upNext != nil {
+                UpNextRow()
+            } else {
+                WeekStrip()
+            }
             if battery.hasBattery {
                 HStack(spacing: 6) {
                     Image(systemName: battery.charging ? "battery.100percent.bolt" : batterySymbol)

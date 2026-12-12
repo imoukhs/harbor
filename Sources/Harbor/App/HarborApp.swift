@@ -109,6 +109,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case "home": self?.showMain(pane: .home)
                 case let c? where c.hasPrefix("notch:"):
                     self?.notch.open(tab: NotchTab(rawValue: String(c.dropFirst(6))))
+                case let c? where c.hasPrefix("snapshot-calendar:"):
+                    // Dev: draws the notch Calendar tab offscreen to a PNG (works while the notch is hidden).
+                    let path = String(c.dropFirst(18))
+                    CalendarService.shared.start()
+                    let demo = path.hasSuffix("-demo.png")
+                    if demo { CalendarService.shared.showDemo(true) }
+                    defer { if demo { CalendarService.shared.showDemo(false) } }
+                    let r = ImageRenderer(content: CalendarTab(scrolls: false).frame(width: 600, height: 150).padding(20)
+                        .background(Color.black).environment(\.colorScheme, .dark))
+                    r.scale = 2
+                    if let img = r.nsImage, let tiff = img.tiffRepresentation,
+                       let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+                        try? png.write(to: URL(fileURLWithPath: path))
+                    }
                 case let c? where c.hasPrefix("settings:"):
                     self?.showMain(pane: SettingsPane(rawValue: String(c.dropFirst(9))) ?? .general)
                 default: break

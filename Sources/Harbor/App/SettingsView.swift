@@ -274,6 +274,7 @@ struct SettingsView: View {
         Section("Live activities (closed notch)") {
             Toggle("Now playing", isOn: $settings.notchShowMusic)
             Toggle("Charging", isOn: $settings.notchShowCharging)
+            Toggle("Upcoming meetings", isOn: $settings.notchShowMeetings)
             Note("Timers always show while they are running.")
         }
         Section("Tabs") {
@@ -281,8 +282,12 @@ struct SettingsView: View {
             Toggle("Clipboard history", isOn: $settings.notchShowClipboard)
             Toggle("Timer", isOn: $settings.notchShowTimer)
             Toggle("System stats (CPU, memory, network)", isOn: $settings.notchShowStats)
+            Toggle("Calendar", isOn: $settings.notchShowCalendar)
         }
         .disabled(!settings.notchEnabled)
+        if settings.notchShowCalendar {
+            CalendarSettings().disabled(!settings.notchEnabled)
+        }
     }
 
     @ViewBuilder private var dock: some View {
@@ -370,6 +375,8 @@ struct SettingsView: View {
                     Divider()
                     PermissionRow(title: "Screen Recording", detail: "Live window thumbnails and titles",
                                   granted: Permissions.screenRecording, request: Permissions.requestScreenRecording)
+                    PermissionRow(title: "Calendars", detail: "Events and Join buttons in the notch",
+                                  granted: CalendarService.shared.granted, request: { CalendarService.shared.requestAccess() })
                 }
             }
         }
@@ -492,7 +499,7 @@ private struct SliderRow: View {
     }
 }
 
-private struct Note: View {
+struct Note: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View { Text(text).font(.caption).foregroundStyle(.secondary) }

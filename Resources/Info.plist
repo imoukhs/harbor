@@ -26,6 +26,10 @@
 	<string>Harbor reads what's playing in Music and Spotify so it can show it in the notch.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Harbor shows your upcoming events in the notch, with a Join button for video calls. Nothing leaves your Mac.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Harbor shows your upcoming events in the notch, with a Join button for video calls. Nothing leaves your Mac.</string>
 	<key>NSLocationUsageDescription</key>
 	<string>Harbor uses your approximate location to show the weather on the lock screen.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

@@ -139,11 +139,21 @@ struct HarborTouchBar: View {
     @ObservedObject var awake = KeepAwake.shared
     @ObservedObject var stats = SystemStats.shared
     @ObservedObject var settings = AppSettings.shared
+    @ObservedObject var cal = CalendarService.shared
     let actions: TouchBarController.Actions
     let close: () -> Void
 
     var body: some View {
         HStack(spacing: 6) {
+            if settings.notchShowCalendar, let m = cal.soon, m.meeting != nil {
+                Button { cal.join(m) } label: {
+                    Label("Join", systemImage: "video.fill").font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.white).frame(height: 30).padding(.horizontal, 10)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(Color.green))
+                }
+                .buttonStyle(.plain)
+                divider
+            }
             if settings.touchBarMusic && player.hasTrack { music; divider }
             if settings.touchBarKeepAwake && settings.keepAwakeEnabled { keepAwake; divider }
             if settings.touchBarStats { statsView; divider }
