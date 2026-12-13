@@ -60,8 +60,8 @@ final class LockScreenWidgetsController {
 
 /// Apple's widget sizes on the lock screen: a small square, and a medium one two squares wide.
 enum LockSize {
-    static let unit: CGFloat = 158
-    static let gap: CGFloat = 16
+    static let unit: CGFloat = 112
+    static let gap: CGFloat = 18
     static var wide: CGFloat { unit * 2 + gap }
 }
 
@@ -95,11 +95,11 @@ struct LockCard<Content: View>: View {
 
     var body: some View {
         content
-            .padding(15)
+            .padding(10)
             .frame(width: width, height: LockSize.unit, alignment: .topLeading)
             .foregroundStyle(.white)
             // A soft shadow keeps white text readable on light wallpapers.
-            .shadow(color: .black.opacity(0.28), radius: 8, y: 1)
+            .shadow(color: .black.opacity(0.3), radius: 6, y: 1)
     }
 }
 
@@ -119,7 +119,7 @@ private struct LockControl: View {
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .medium))
                 .foregroundStyle(.white.opacity(hovering ? 1 : 0.9))
-                .frame(width: size + 22, height: 30)
+                .frame(width: size + 18, height: 24)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -143,13 +143,13 @@ private struct LockNowPlaying: View {
                     if !player.isBrowser && player.duration > 0 {
                         if let line = lyrics.line(at: e) {
                             Text(line)
-                                .font(.system(size: 12.5, weight: .semibold))
+                                .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(.white.opacity(0.88))
                                 .lineLimit(1)
                                 .id(line)
                                 .transition(.opacity)
                                 .animation(.easeOut(duration: 0.25), value: line)
-                                .padding(.bottom, 6)
+                                .padding(.bottom, 5)
                         }
                         progress(e)
                         Spacer(minLength: 0)
@@ -161,37 +161,37 @@ private struct LockNowPlaying: View {
     }
 
     private var header: some View {
-        HStack(spacing: 11) {
+        HStack(spacing: 9) {
             Group {
                 if let art = player.artwork {
                     Image(nsImage: art).resizable().aspectRatio(contentMode: .fill)
                 } else {
                     ZStack {
                         Rectangle().fill(Color.white.opacity(0.14))
-                        Image(systemName: "music.note").font(.system(size: 20, weight: .medium)).secondary()
+                        Image(systemName: "music.note").font(.system(size: 15, weight: .medium)).secondary()
                     }
                 }
             }
-            .frame(width: 48, height: 48)
-            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .frame(width: 38, height: 38)
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(player.title).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                Text(player.title).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
                 Text(player.isBrowser ? (player.player ?? "") : player.artist)
-                    .font(.system(size: 13)).secondary().lineLimit(1)
+                    .font(.system(size: 11.5)).secondary().lineLimit(1)
             }
             Spacer(minLength: 0)
             if let id = player.sourceBundleID, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
-                    .resizable().frame(width: 20, height: 20)
+                    .resizable().frame(width: 15, height: 15)
                     .frame(maxHeight: .infinity, alignment: .top)
             }
         }
-        .frame(height: 48)
+        .frame(height: 38)
     }
 
     private func progress(_ e: Double) -> some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 0) {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.white.opacity(0.3))
@@ -199,23 +199,16 @@ private struct LockNowPlaying: View {
                         .frame(width: max(4, g.size.width * min(1, e / player.duration)))
                 }
             }
-            .frame(height: 4)
-            HStack {
-                Text(formatClock(e))
-                Spacer()
-                Text("-" + formatClock(max(0, player.duration - e)))
-            }
-            .font(.system(size: 10.5, weight: .medium).monospacedDigit())
-            .secondary()
+            .frame(height: 3)
         }
     }
 
     private var controls: some View {
-        HStack(spacing: 18) {
-            LockControl(symbol: "backward.fill", size: 17) { player.send("previous track") }
+        HStack(spacing: 12) {
+            LockControl(symbol: "backward.fill", size: 13) { player.send("previous track") }
             LockControl(symbol: player.isBrowser ? "playpause.fill" : (player.isPlaying ? "pause.fill" : "play.fill"),
-                        size: 24) { player.send("playpause") }
-            LockControl(symbol: "forward.fill", size: 17) { player.send("next track") }
+                        size: 18) { player.send("playpause") }
+            LockControl(symbol: "forward.fill", size: 13) { player.send("next track") }
         }
         .frame(maxWidth: .infinity)
     }
@@ -231,19 +224,20 @@ struct LockWeather: View {
             LockCard {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(w.place.components(separatedBy: ",").first ?? w.place)
-                        .font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                        .font(.system(size: 11.5, weight: .semibold)).lineLimit(1)
                     Text("\(Int(w.temperature.rounded()))°")
-                        .font(.system(size: 42, weight: .regular))
-                        .padding(.top, -2)
-                    Spacer(minLength: 0)
+                        .font(.system(size: 30, weight: .regular))
+                        .padding(.top, -1)
+                        .padding(.bottom, 4)
                     Image(systemName: WeatherService.symbol(w.code, day: w.isDay))
                         .symbolRenderingMode(.hierarchical)
-                        .font(.system(size: 15))
-                        .padding(.bottom, 3)
-                    Text(WeatherService.condition(w.code)).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+                        .font(.system(size: 12))
+                        .padding(.bottom, 2)
+                    Text(WeatherService.condition(w.code)).font(.system(size: 10.5, weight: .semibold)).lineLimit(1)
                     Text("H:\(Int(w.high.rounded()))° L:\(Int(w.low.rounded()))°")
-                        .font(.system(size: 12.5, weight: .semibold).monospacedDigit())
+                        .font(.system(size: 10.5, weight: .semibold).monospacedDigit())
                 }
+                .frame(maxHeight: .infinity)
             }
         }
     }
@@ -287,9 +281,9 @@ private struct LockBatteries: View {
         let list = items
         if list.count == 1, let one = list.first {
             LockCard {
-                VStack(spacing: 6) {
-                    BatteryRing(item: one, size: 88, line: 8, icon: 30)
-                    percent(one, size: 20)
+                VStack(spacing: 5) {
+                    BatteryRing(item: one, size: 66, line: 5.5, icon: 22)
+                    percent(one, size: 13)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -297,9 +291,9 @@ private struct LockBatteries: View {
             LockCard(width: LockSize.wide) {
                 HStack(spacing: 0) {
                     ForEach(list) { item in
-                        VStack(spacing: 8) {
-                            BatteryRing(item: item, size: 58, line: 5.5, icon: 21)
-                            percent(item, size: 14)
+                        VStack(spacing: 6) {
+                            BatteryRing(item: item, size: 46, line: 4.5, icon: 16)
+                            percent(item, size: 11)
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -347,25 +341,19 @@ private struct LockTimer: View {
         LockCard {
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 let left = timer.remaining(at: ctx.date)
-                let text = formatClock(left)
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "timer")
-                        Text("Timer")
-                    }
-                    .font(.system(size: 13, weight: .semibold))
-                    Spacer(minLength: 0)
+                // Same shape as the battery widget: a ring with an icon, the number underneath.
+                VStack(spacing: 5) {
                     ZStack {
-                        Circle().stroke(Color.white.opacity(0.3), lineWidth: 7)
+                        Circle().stroke(Color.white.opacity(0.3), lineWidth: 5.5)
                         Circle().trim(from: 0, to: timer.total > 0 ? CGFloat(left / timer.total) : 1)
-                            .stroke(Color.white, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                            .stroke(Color.white, style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
                             .rotationEffect(.degrees(-90))
-                        Text(text)
-                            .font(.system(size: text.count > 5 ? 15 : 20, weight: .semibold).monospacedDigit())
+                        Image(systemName: "timer").font(.system(size: 22))
                     }
-                    .frame(width: 92, height: 92)
-                    .frame(maxWidth: .infinity)
+                    .frame(width: 66, height: 66)
+                    Text(formatClock(left)).font(.system(size: 13, weight: .semibold).monospacedDigit())
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
     }
