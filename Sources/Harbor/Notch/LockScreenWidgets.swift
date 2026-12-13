@@ -88,24 +88,18 @@ struct LockWidgetsView: View {
     }
 }
 
-/// Frosted glass widget, like the ones macOS puts on the lock screen.
+/// A widget drawn straight on the wallpaper, in white, like the lock screen widgets in macOS.
 struct LockCard<Content: View>: View {
     var width: CGFloat = LockSize.unit
     @ViewBuilder var content: Content
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         content
             .padding(15)
             .frame(width: width, height: LockSize.unit, alignment: .topLeading)
             .foregroundStyle(.white)
-            .background(
-                shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(Color.white.opacity(0.07)))
-                    .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5))
-            )
-            .clipShape(shape)
-            .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
+            // A soft shadow keeps white text readable on light wallpapers.
+            .shadow(color: .black.opacity(0.28), radius: 8, y: 1)
     }
 }
 
@@ -200,7 +194,7 @@ private struct LockNowPlaying: View {
         VStack(spacing: 4) {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.2))
+                    Capsule().fill(Color.white.opacity(0.3))
                     Capsule().fill(Color.white.opacity(0.9))
                         .frame(width: max(4, g.size.width * min(1, e / player.duration)))
                 }
@@ -243,7 +237,7 @@ struct LockWeather: View {
                         .padding(.top, -2)
                     Spacer(minLength: 0)
                     Image(systemName: WeatherService.symbol(w.code, day: w.isDay))
-                        .symbolRenderingMode(.multicolor)
+                        .symbolRenderingMode(.hierarchical)
                         .font(.system(size: 15))
                         .padding(.bottom, 3)
                     Text(WeatherService.condition(w.code)).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
@@ -331,9 +325,9 @@ private struct BatteryRing: View {
     let icon: CGFloat
 
     var body: some View {
-        let color: Color = item.level <= 20 && !item.charging ? .red : .green
+        let color: Color = item.level <= 20 && !item.charging ? .red : .white
         ZStack {
-            Circle().stroke(Color.white.opacity(0.16), lineWidth: line)
+            Circle().stroke(Color.white.opacity(0.3), lineWidth: line)
             Circle().trim(from: 0, to: CGFloat(item.level) / 100)
                 .stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
                 .rotationEffect(.degrees(-90))
@@ -360,12 +354,11 @@ private struct LockTimer: View {
                         Text("Timer")
                     }
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.orange)
                     Spacer(minLength: 0)
                     ZStack {
-                        Circle().stroke(Color.orange.opacity(0.22), lineWidth: 7)
+                        Circle().stroke(Color.white.opacity(0.3), lineWidth: 7)
                         Circle().trim(from: 0, to: timer.total > 0 ? CGFloat(left / timer.total) : 1)
-                            .stroke(Color.orange, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                            .stroke(Color.white, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                         Text(text)
                             .font(.system(size: text.count > 5 ? 15 : 20, weight: .semibold).monospacedDigit())
