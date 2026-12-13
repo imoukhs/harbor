@@ -101,6 +101,25 @@ final class WeatherService: ObservableObject {
         return true
     }
 
+    /// WMO weather code → the words Apple's Weather uses.
+    static func condition(_ code: Int) -> String {
+        switch code {
+        case 0: "Clear"
+        case 1: "Mostly Clear"
+        case 2: "Partly Cloudy"
+        case 3: "Cloudy"
+        case 45, 48: "Foggy"
+        case 51...57: "Drizzle"
+        case 61, 80: "Light Rain"
+        case 63, 81: "Rain"
+        case 65, 82: "Heavy Rain"
+        case 66, 67: "Freezing Rain"
+        case 71...77, 85, 86: "Snow"
+        case 95...99: "Thunderstorms"
+        default: "Cloudy"
+        }
+    }
+
     /// WMO weather code → SF Symbol.
     static func symbol(_ code: Int, day: Bool) -> String {
         switch code {
@@ -205,69 +224,6 @@ final class BluetoothBatteries: ObservableObject {
             }
         }
         return out.sorted { $0.name < $1.name }
-    }
-}
-
-// MARK: - Lock screen cards
-
-struct LockWeather: View {
-    @ObservedObject var weather = WeatherService.shared
-
-    var body: some View {
-        if let w = weather.now {
-            LockCard {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Image(systemName: WeatherService.symbol(w.code, day: w.isDay))
-                            .symbolRenderingMode(.multicolor)
-                            .font(.system(size: 24))
-                        Text("\(Int(w.temperature.rounded()))°").font(.system(size: 30, weight: .semibold).monospacedDigit())
-                    }
-                    Text(w.place).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-                    Text("H \(Int(w.high.rounded()))°  L \(Int(w.low.rounded()))°")
-                        .font(.system(size: 11.5, weight: .medium).monospacedDigit()).foregroundStyle(.white.opacity(0.65))
-                }
-                .foregroundStyle(.white)
-                .frame(width: 130, alignment: .leading)
-            }
-        }
-    }
-}
-
-struct LockDevices: View {
-    @ObservedObject var bluetooth = BluetoothBatteries.shared
-
-    var body: some View {
-        if !bluetooth.devices.isEmpty {
-            LockCard {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(bluetooth.devices) { d in
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 6) {
-                                Image(systemName: d.symbol).font(.system(size: 13))
-                                Text(d.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-                            }
-                            HStack(spacing: 10) {
-                                if let l = d.left { level("L", l) }
-                                if let r = d.right { level("R", r) }
-                                if let c = d.caseLevel { level("Case", c) }
-                                if let m = d.main { level(nil, m) }
-                            }
-                        }
-                    }
-                }
-                .foregroundStyle(.white)
-                .frame(minWidth: 150, alignment: .leading)
-            }
-        }
-    }
-
-    private func level(_ label: String?, _ value: Int) -> some View {
-        HStack(spacing: 3) {
-            if let label { Text(label).foregroundStyle(.white.opacity(0.55)) }
-            Text("\(value)%").foregroundStyle(value <= 20 ? .red : .white)
-        }
-        .font(.system(size: 11.5, weight: .medium).monospacedDigit())
     }
 }
 

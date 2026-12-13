@@ -574,6 +574,8 @@ final class ScreenshotWatcher {
 final class NotchTimer: ObservableObject {
     @Published var endDate: Date?
     @Published var finished = false
+    /// Full length of the running timer, for progress rings.
+    @Published var total: TimeInterval = 0
     var onFinish: (() -> Void)?
     private var tick: Timer?
 
@@ -583,6 +585,7 @@ final class NotchTimer: ObservableObject {
 
     func start(minutes: Double) {
         endDate = Date().addingTimeInterval(minutes * 60)
+        total = minutes * 60
         finished = false
         tick?.invalidate()
         tick = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
@@ -591,7 +594,7 @@ final class NotchTimer: ObservableObject {
     }
 
     func add(minutes: Double) {
-        if let e = endDate { endDate = e.addingTimeInterval(minutes * 60) } else { start(minutes: minutes) }
+        if let e = endDate { endDate = e.addingTimeInterval(minutes * 60); total += minutes * 60 } else { start(minutes: minutes) }
     }
 
     func stop() { endDate = nil; tick?.invalidate(); tick = nil }

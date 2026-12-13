@@ -138,6 +138,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 15) { p.start() }
                 case let c? where c.hasPrefix("dump-leftovers:"): AppUninstaller.dump(bundleID: String(c.dropFirst(15)))
                 case "lock-preview": self?.lockWidgets?.preview()
+                case let c? where c.hasPrefix("timer:"):
+                    // Dev: starts the notch timer (minutes; 0 stops it).
+                    let m = Double(c.dropFirst(6)) ?? 0
+                    if m > 0 { self?.timer.start(minutes: m) } else { self?.timer.stop() }
                 case "touchbar": self?.touchBar?.present()
                 case "touchbar-close": self?.touchBar?.minimize()
                 case "touchbar-dismiss": self?.touchBar?.dismiss()
